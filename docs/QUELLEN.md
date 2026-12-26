@@ -23,8 +23,9 @@
 
 | Datei | Herkunft | Lizenz |
 | --- | --- | --- |
-| `img/figur.webp`, `img/arm-l.webp`, `img/arm-r.webp` | mit KI gemalt, Seed 5002, Prompt `figur-a` in `art/auftrag_wildwuchs.py`, zerlegt mit `art/cut_wildwuchs.py` | Z-Image-Turbo, Apache 2.0 |
-| `img/symbols.webp`, `img/hintergrund*.webp`, `img/kachel.webp` | mit KI gemalt, Prompts in `art/auftrag_wildwuchs.py`, Seed im Namen der Datei unter `art/gemalt/wildwuchs/roh/`, freigestellt und gepackt mit `art/pack_wildwuchs.py` | Z-Image-Turbo, Apache 2.0 |
+| `img/figur.webp`, `img/arm-l.webp`, `img/arm-r.webp`, `img/mund-zu.webp` | mit KI gemalt, Seed 5002, Prompt `figur-a` in `art/auftrag_wildwuchs.py`, zerlegt mit `art/cut_wildwuchs.py` | Z-Image-Turbo, Apache 2.0 |
+| `img/mund-auf.webp`, `img/mund-schrei.webp`, `img/kachel.webp` | dasselbe Bild mit KI bearbeitet (`pose-wild` 6001, `pose-schrei` 6001, `kachel` 6003), Münder ausgeschnitten mit `art/cut_wildwuchs_mund.py` | FLUX.2 klein 4B, Apache 2.0 |
+| `img/symbols.webp`, `img/hintergrund*.webp` | mit KI gemalt, Prompts in `art/auftrag_wildwuchs.py`, Seed im Namen der Datei unter `art/gemalt/wildwuchs/roh/`, freigestellt und gepackt mit `art/pack_wildwuchs.py` | Z-Image-Turbo, Apache 2.0 |
 | Rahmen, Blätter, Rufe, Münzen | im Spiel gezeichnet mit `paint.ts` | eigener Code |
 | `audio/*` außer Musik | berechnet mit `art/sfx_wildwuchs.py` | eigener Code |
 | `audio/musik.mp3`, `audio/musik-frei.mp3`, `audio/fanfare.mp3` | mit KI erzeugt (Seeds 72, 82, 91), Lautstärke und Schleife mit `art/music_glut.py` | ACE-Step 1.5 turbo, MIT |

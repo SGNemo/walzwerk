@@ -15,7 +15,7 @@ Reihenfolge: zuerst Glut komplett als Stilprobe, dann Juwelen und Wildwuchs.
 | Was | Größe | Glut | Juwelen | Wildwuchs |
 | --- | --- | --- | --- | --- |
 | Hauptfigur, freigestellt, Hüfte aufwärts, erwachsen | 1024×1536 | Schmiedin: kupferrotes Haar mit Glut in den Spitzen, Lederschürze, glühender Hammer | Meisterdiebin, um die vierzig, elegant und hochgeschlossen: silbernes Haar, dunkle Handschuhe, ein leuchtender Stein | durchgeknalltes Chamäleon: hellgrün mit pinken Zacken, Kamm aus pinken Blättern, zwei Trommelstöcke (gewählt: A, Bild 5002) |
-| Zweite Pose für großen Gewinn | 1024×1536 | schlägt den Hammer, Funken | wirft jubelnd Steine in die Luft | keine zweite Pose nötig: Er ist in Teile zerlegt und rastet mit jeder Reihe mehr aus (Farbe, Augen, Maul, Tempo) |
+| Zweite Pose für großen Gewinn | 1024×1536 | schlägt den Hammer, Funken | wirft jubelnd Steine in die Luft | keine zweite Pose nötig: Er ist in Teile zerlegt, hat drei gemalte Münder und rastet mit jeder Reihe mehr aus (Farbe, Augen, Maul, Tempo) |
 | Hintergrund, normal, Mitte ruhig | 1536×1536 | Schmiedehalle, dunkel, Ofen glüht | Tresorraum bei Nacht: Schließfächer, Vitrinen, Mondstrahlen durch ein rundes Fenster | Comic-Dschungel, hellgrün, Strahlen und Druckpunkte |
 | Hintergrund Freispiele | 1536×1536 | Ofen offen, Halle brennt orange | derselbe Raum in Rosé und Gold, alle Vitrinen offen | derselbe Dschungel nachts in Pink, Violett und Türkis |
 | Rahmen, Mitte leer | 1280×1024 | Automat aus Messing, Chrom und rotem Lack | kein Kasten, eine Glasplatte, vom Spiel gezeichnet. Dazu eine runde Tresortür 1536×1536 für den Wechsel in die Freispiele | Baumstämme mit Ranken, wachsen mit jeder Reihe nach oben und wuchern zu |

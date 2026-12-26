@@ -69,8 +69,5 @@ json.dump({'cell': CELL, 'ids': IDS}, open(f'{OUT}/pack.json', 'w'))
 for name, seed in (('hintergrund', 5100), ('hintergrund-frei', 5200)):
     load(f'{name}-{seed}').resize((1400, 1400), Image.LANCZOS).save(f'{OUT}/{name}.webp', quality=82, method=6)
 
-# lobby tile: him in front of his jungle, face in the upper half
-tile = load('hintergrund-5100').crop((130, 60, 1406, 1017)).resize((960, 720), Image.LANCZOS).convert('RGBA')
-him = cut(load('figur-a-5002'), False); him = him.crop(him.getbbox()); him = him.resize((round(him.width * 690 / him.height), 690), Image.LANCZOS)
-tile.alpha_composite(him, ((960 - him.width) // 2, 24))
-tile.convert('RGB').save(f'{OUT}/kachel.webp', quality=82, method=6)
+# lobby tile: painted in one piece, without the black bar at the bottom
+load('kachel-6003').convert('RGB').crop((0, 30, 1024, 798)).resize((960, 720), Image.LANCZOS).save(f'{OUT}/kachel.webp', quality=84, method=6)
