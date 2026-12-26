@@ -30,7 +30,8 @@ export interface MachineDef {
   /** Reels that receive a star when free spins are bought. */
   starReels: readonly number[];
   freeText: string;
-  ui: { grid: string; pan: string; line: string; tint: string };
+  /** tint: main light, hot: light during free spins, back: page colour. Lists are r,g,b. look: how symbols are cut. */
+  ui: { grid: string; pan: string; line: string; tint: string; hot: string; back: string; look: 'gem' | 'ember' };
   sym: SymbolLooks;
 }
 
@@ -48,6 +49,8 @@ export const C = {
   HOLD_FREE: 0.9, HOLD_SUM: 1.2, HOLD_BIG: 1.1,
   /** A spin (with its free spins) this many times above average is a big or a mega win. */
   BIG: 5, MEGA: 12,
+  /** Below this value (before scale) nothing is called a big win. */
+  BIG_FROM: 15,
 } as const;
 
 export const MAX_REELS = 5;
@@ -78,7 +81,7 @@ export const MACHINES: readonly MachineDef[] = [
       { id: 'row4', cost: 2100 },
     ],
     freeText: 'Drei Sterne geben drei Freispiele, in denen der Multiplikator nicht zurückfällt.',
-    ui: { grid: '#0b1122', pan: '#0a0f1f', line: '35,44,73', tint: '77,226,255' },
+    ui: { grid: '#0b1122', pan: '#0a0f1f', line: '42,53,87', tint: '77,226,255', hot: '206,92,255', back: '#070a14', look: 'gem' },
     sym: {
       a: { name: 'Blau', color: '#6fa8ff', shape: 3 },
       b: { name: 'Grün', color: '#7be38a', shape: 2 },
@@ -105,7 +108,7 @@ export const MACHINES: readonly MachineDef[] = [
       { id: 'row4', cost: 9500 },
     ],
     freeText: 'Drei Sterne geben drei Freispiele. In jedem bleibt ein weiterer Joker auf Walze 3 bis 5 kleben.',
-    ui: { grid: '#150d0e', pan: '#140c0d', line: '74,42,34', tint: '255,140,60' },
+    ui: { grid: '#150d0e', pan: '#140c0d', line: '74,42,34', tint: '255,140,60', hot: '255,214,74', back: '#0f0705', look: 'ember' },
     sym: {
       a: { name: 'Asche', color: '#9aa6c4', shape: 3 },
       b: { name: 'Funke', color: '#ffb14d', shape: 2 },

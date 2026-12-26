@@ -1,6 +1,6 @@
 {
   "name": "walzwerk",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "engines": {
     "node": ">=22.18"
@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:single": "tsc --noEmit && vite build --mode single",
     "test": "vitest run",
     "sim": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON sim/sim.ts",
     "shot": "vite build && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/shot.ts"

@@ -81,7 +81,7 @@ it('Zahlen, Texte und Farben gleichen dem Dummy', () => {
   expect(COST).toEqual(dummy.COST);
   expect(FEATURES).toEqual(dummy.FEATURES);
   for (const [i, m] of MACHINES.entries()) {
-    const { boss: _boss, ...ref } = dummy.MACHINES[i];
+    const { boss: _boss, ui: _ui, ...ref } = dummy.MACHINES[i]; // the look has moved on
     expect(m).toMatchObject(ref);
     expect(RIGS.slice(0, dummy.RIGS.length).map((r) => [r.id, r.title(m.sym), r.text(m.sym)])).toEqual(dummy.RIGS.map((r: any) => [r.id, r.title(m.sym), r.text(m.sym)]));
   }

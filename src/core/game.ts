@@ -123,7 +123,7 @@ export class Game {
     const total = this.roundSum, free = this.slot.hot;
     this.roundSum = 0;
     let party: Party = 0;
-    if (this.rounds >= 8 && total > 0) party = total >= this.average * C.MEGA ? 2 : total >= this.average * C.BIG ? 1 : 0;
+    if (this.rounds >= 8 && total >= C.BIG_FROM * this.M.unit) party = total >= this.average * C.MEGA ? 2 : total >= this.average * C.BIG ? 1 : 0;
     this.rounds++;
     // A plain mean at first, later a slow moving one.
     this.average += (total - this.average) / Math.min(this.rounds, 25);

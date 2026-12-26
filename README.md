@@ -2,7 +2,7 @@
 
 Ein Incremental, in dem ein winziger Slot zu einem echten modernen Slot heranwächst: Wege von links, Kaskaden, stapelnder Multiplikator, Freispiele. Jeder neue Automat bringt einen eigenen Freispiel-Modus mit. Kein Einsatz, kein Verlust.
 
-Stand: Grundgerüst mit getesteter Slot-Logik, Simulation und einem Slot, der von allein dreht. Baum, Geldziel, Speichern und Effekte fehlen noch.
+Stand: erste spielbare Version mit zwei Automaten, Upgrade-Baum, Geldziel, Speichern im Browser und Gewinn-Feier.
 
 ## Starten
 
@@ -12,9 +12,11 @@ Braucht Node ab Version 22.18.
 npm install
 npm run dev     # Spiel im Browser
 npm run build   # fertige Seite nach dist/
+npm run build:single  # alles in einer HTML-Datei, dist-single/index.html
 npm test        # Regeln und Vergleich mit dem Klickdummy
-npm run sim     # Balance messen, einstellbar: npm run sim -- --spins 300000 --seed 5
-npm run shot    # Screenshots nach shots/, braucht den Chromium von Playwright
+npm run sim     # Balance: einzelne Rigs und ganze Durchläufe
+npm run sim -- --spins 0  # nur die Durchläufe, wenige Sekunden
+npm run shot    # spielt beide Automaten durch, Bilder nach shots/, braucht den Chromium von Playwright
 ```
 
 ## Was hier liegt
@@ -23,11 +25,18 @@ npm run shot    # Screenshots nach shots/, braucht den Chromium von Playwright
 | --- | --- |
 | `docs/KONZEPT.md` | Konzept, Regeln, Messwerte aus der Simulation, offene Fragen, Parkliste |
 | `src/core/` | Slot-Logik ohne Grafik. Zufall kommt immer von außen. |
-| `src/view/`, `src/main.ts` | Anzeige mit PixiJS |
+| `src/view/` | Walzen, Effekte und Ton, mit PixiJS |
+| `src/ui/`, `src/main.ts` | Baum, Knöpfe und Fenster als normale Seite, dazu der Zusammenbau |
 | `sim/`, `test/`, `scripts/` | Simulation, Tests, Screenshots |
 | `prototype/index.html` | Klickdummy als eine HTML-Datei. Im Browser öffnen, fertig. |
 | `prototype/archiv/slot-zwei-modi.html` | Älterer Dummy mit den getrennten Modi Slot-Game und Slot-Kampf |
 | `tools/` | Simulations-Skripte für die Balance und ein Durchspiel-Skript für den Browser |
+
+## Balance ändern, Automat ergänzen
+
+Alle Zahlen stehen in `src/core/data.ts`: Preise, Geldziele, Bäume, der dauerhafte Bonus (`TROPHY`) und der Anteil, den fertige Automaten weiterzahlen (`SIDE_SHARE`). Danach `npm run sim`.
+
+Ein neuer Automat ist ein weiterer Eintrag in `MACHINES` samt Baum und ein Freispiel-Modus in `src/core/freeModes.ts`. Oberfläche, Speichern und Simulation übernehmen ihn von dort. Wer schon alles geschafft hat, spielt mit ihm weiter.
 
 ## Dummy und geplantes Spiel unterscheiden sich
 

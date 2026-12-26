@@ -1,0 +1,520 @@
+import { Container, Graphics, Sprite, Text } from 'pixi.js';
+import type { Application } from 'pixi.js';
+import { C, winCells } from '../core/index.ts';
+import type { Cell, Game, Move, Party, StripChange, SymbolId, Win } from '../core/index.ts';
+import { Banner, Effects } from './Effects.ts';
+import type { Point } from './Effects.ts';
+import { money } from './format.ts';
+import type { Sound } from './sound.ts';
+import { effectTextures, FONT, isPay, lookOf, symbolTextures } from './symbols.ts';
+import type { SymbolTextures } from './symbols.ts';
+
+interface CellView {
+  sprite: Sprite; glow: Sprite; id: SymbolId;
+  /** Falling in from this many rows above, over `d` seconds after `wait`. */
+  from: number; t: number; d: number; wait: number;
+  /** Seconds left: popping, and pulsing as part of a win. */
+  gone: number; pulse: number;
+}
+/** One turning reel: old symbols and random ones run out below while the new ones come in. */
+interface Turn { strip: Sprite[]; length: number; t: number; d: number; stopped: boolean }
+
+const rgb = (list: string) => `rgb(${list})`;
+const number = (list: string) => list.split(',').reduce((n, x) => n * 256 + Number(x), 0);
+const smooth = (k: number) => k * k * (3 - 2 * k);
+/** Runs a little past the end and settles. */
+const overshoot = (k: number) => { const c = 1.25, x = k - 1; return 1 + (c + 1) * x ** 3 + c * x ** 2; };
+const mix = (a: number, b: number, k: number) => {
+  let out = 0;
+  for (const s of [16, 8, 0]) { const p = (a >> s) & 255, q = (b >> s) & 255; out |= Math.round(p + (q - p) * k) << s; }
+  return out;
+};
+
+const BULBS = 44;
+
+/** Draws the running machine with cash and celebrations. Reads the game, never changes it. */
+export class Stage {
+  private readonly app: Application;
+  private readonly sound: Sound;
+  private game: Game;
+  private readonly tex = effectTextures();
+  private symbols: SymbolTextures | null = null;
+
+  private readonly world = new Container();
+  private readonly lights: Sprite[] = [];
+  private readonly frame = new Graphics();
+  private readonly reels = new Container();
+  private readonly glows = new Container();
+  private readonly strips = new Container();
+  private readonly faces = new Container();
+  private readonly stickies = new Container();
+  private readonly clip = new Graphics();
+  private readonly lines = new Graphics();
+  private readonly bulbs: Sprite[] = [];
+  private readonly flash = new Graphics();
+  private readonly fx = new Effects(this.tex);
+  private readonly banner = new Banner(this.tex);
+  private readonly cash = this.words(50, '#ffd35c');
+  private readonly side = this.words(15, '#a9b2d3');
+  private readonly mult = this.words(38, '#ffffff');
+  private readonly sum = this.words(32, '#ffffff');
+
+  private cells: CellView[][] = [];
+  private turns: (Turn | null)[] = [];
+  private cell = 80;
+  /** Where the reels are, and where the frame is on its way there. */
+  private box = { x: 0, y: 0, w: 0, h: 0 };
+  private shown = { x: 0, y: 0, w: 0, h: 0 };
+  private wins: { cells: Cell[]; color: string }[] = [];
+  private winTime = 0;
+  private now = 0;
+  /** 0 to 1: how hot the machine looks, from multiplier and free spins. */
+  private heat = 0;
+  private freeLook = 0;
+  private shake = 0;
+  private flashA = 0;
+  private bump = 0;
+  private multBump = 0;
+  private shownCash = 0;
+  private shownSum = 0;
+  private roundSum = 0;
+  private lastMult = 1;
+  private stars = 0;
+  calm = false;
+
+  constructor(app: Application, sound: Sound, game: Game) {
+    this.app = app;
+    this.sound = sound;
+    this.game = game;
+    for (let i = 0; i < 3; i++) {
+      const s = new Sprite(this.tex.glow);
+      s.anchor.set(0.5);
+      s.blendMode = 'add';
+      this.lights.push(s);
+    }
+    this.glows.blendMode = 'add';
+    this.lines.blendMode = 'add';
+    this.reels.addChild(this.glows, this.strips, this.faces, this.stickies, this.lines);
+    this.reels.mask = this.clip;
+    const chain = new Container();
+    chain.blendMode = 'add';
+    for (let i = 0; i < BULBS; i++) {
+      const s = new Sprite(this.tex.spark);
+      s.anchor.set(0.5);
+      this.bulbs.push(s);
+      chain.addChild(s);
+    }
+    this.world.addChild(...this.lights, this.frame, this.clip, this.reels, chain, this.side, this.cash, this.mult, this.sum, this.fx.root, this.banner.root);
+    this.flash.blendMode = 'add';
+    this.world.addChildAt(this.flash, this.world.children.indexOf(this.fx.root));
+    app.stage.addChild(this.world);
+  }
+
+  private words(size: number, fill: string): Text {
+    const t = new Text({ text: '', style: { fontFamily: FONT, fontWeight: '700', fontSize: size, fill } });
+    t.anchor.set(0.5);
+    return t;
+  }
+
+  /** Another game or another machine. */
+  setGame(game: Game): void {
+    this.game = game;
+    this.fx.clear();
+    this.banner.hide();
+    this.shownCash = game.coins;
+    this.roundSum = this.shownSum = 0;
+    this.lastMult = game.slot.mult;
+    this.wins = [];
+    this.fx.calm = this.calm;
+    this.shown.w = 0;
+    this.layout();
+    this.fillIn();
+  }
+
+  layout(): void {
+    const { width, height } = this.app.screen, { M, def } = this.game;
+    // On short screens the numbers around the reels make room.
+    const small = Math.min(1, Math.max(0.62, height / 380)), head = 84 * small, foot = 62 * small;
+    const cell = Math.max(22, Math.floor(Math.min((width - 36) / M.cols, (height - head - foot - 18) / M.rows, 150)));
+    const w = cell * M.cols, h = cell * M.rows;
+    this.cell = cell;
+    this.box = { x: (width - w) / 2, y: head + 6 + Math.max(0, (height - head - foot - 12 - h) / 2), w, h };
+    if (!this.shown.w) this.shown = { ...this.box };
+    this.reels.position.set(this.box.x, this.box.y);
+    this.clip.clear().roundRect(this.box.x - 6, this.box.y - 6, w + 12, h + 12, 14).fill('#ffffff');
+
+    const mid = width / 2;
+    this.cash.position.set(mid, this.box.y - 60 * small);
+    this.cash.style.fontSize = Math.round(50 * small);
+    this.side.position.set(mid, this.box.y - 26 * Math.max(0.85, small));
+    this.mult.style.fontSize = 38 * small;
+    this.sum.style.fontSize = 32 * small;
+    const line = this.box.y + h + 12 + 26 * small, half = Math.min(width / 2 - 14, Math.max(w / 2, 170));
+    this.mult.anchor.set(0, 0.5);
+    this.mult.position.set(mid - half, line);
+    this.sum.position.set(mid, line);
+    this.banner.place(mid, this.box.y + h / 2, width, h);
+
+    const old = this.symbols;
+    this.symbols = symbolTextures(def, cell, this.app.renderer.resolution, M.val);
+    this.clearTurns();
+    for (const c of [this.glows, this.faces]) c.removeChildren().forEach((x) => x.destroy());
+    this.cells = Array.from({ length: M.cols }, (_, c) => Array.from({ length: M.rows }, (_, r): CellView => {
+      const glow = this.glows.addChild(new Sprite(this.tex.glow)), sprite = this.faces.addChild(new Sprite());
+      glow.anchor.set(0.5);
+      sprite.anchor.set(0.5);
+      return { sprite, glow, id: this.game.slot.grid[c]?.[r] ?? 'st', from: 0, t: 1, d: 1, wait: 0, gone: 0, pulse: 0 };
+    }));
+    this.paint();
+    this.paintSticky();
+    if (old) for (const t of Object.values(old)) t.destroy(true);
+  }
+
+  private clearTurns(): void {
+    this.strips.removeChildren().forEach((x) => x.destroy());
+    this.turns = [];
+  }
+  private paint(): void {
+    for (const reel of this.cells) for (const x of reel) x.sprite.texture = this.symbols![x.id];
+  }
+  private readGrid(): void {
+    this.cells.forEach((reel, c) => reel.forEach((x, r) => {
+      x.id = this.game.slot.grid[c]?.[r] ?? 'st';
+      x.gone = x.pulse = 0;
+    }));
+    this.paint();
+  }
+  private paintSticky(): void {
+    this.stickies.removeChildren().forEach((x) => x.destroy({ children: true }));
+    for (const { c, r } of this.game.slot.sticky) {
+      const box = this.stickies.addChild(new Container()), p = this.local(c, r), s = this.cell - 6;
+      box.position.set(p.x, p.y);
+      box.addChild(new Graphics().roundRect(-s / 2, -s / 2, s, s, 10).fill('#2a1c06').stroke({ color: '#ffd35c', width: 2.5 }));
+      const joker = box.addChild(new Sprite(this.symbols!.wi));
+      joker.anchor.set(0.5);
+    }
+  }
+
+  private local(c: number, r: number): Point { return { x: (c + 0.5) * this.cell, y: (r + 0.5) * this.cell }; }
+  private at(c: number, r: number): Point { return { x: this.box.x + (c + 0.5) * this.cell, y: this.box.y + (r + 0.5) * this.cell }; }
+  private get middle(): Point { return { x: this.box.x + this.box.w / 2, y: this.box.y + this.box.h / 2 }; }
+  private get tint(): string { return this.game.def.ui.tint; }
+
+  /** All symbols drop in from above, after the machine has grown. */
+  private fillIn(): void {
+    this.readGrid();
+    this.cells.forEach((reel, c) => reel.forEach((x, r) => { x.from = this.game.M.rows + 1; x.t = 0; x.wait = c * 0.06 + (reel.length - r) * 0.03; x.d = 0.4; }));
+  }
+
+  // --- what the game reports ---
+
+  onSpin(hot: boolean, stuck: Cell | null): void {
+    const { rows, cols, strips } = this.game.M;
+    this.wins = [];
+    if (!hot) { this.roundSum = this.shownSum = 0; }
+    this.stars = 0;
+    const before = this.cells.map((reel) => reel.map((x) => x.id));
+    this.clearTurns();
+    this.readGrid();
+    for (let c = 0; c < cols; c++) {
+      const extra = 3 + c * 2, length = rows + extra, strip: Sprite[] = [];
+      for (let i = 0; i < extra + rows; i++) {
+        // Below the new symbols: random ones, then the old ones.
+        const id = i < extra ? strips[c]![Math.floor(Math.random() * strips[c]!.length)]! : before[c]![i - extra]!;
+        const s = this.strips.addChild(new Sprite(this.symbols![id]));
+        s.anchor.set(0.5);
+        strip.push(s);
+      }
+      this.turns.push({ strip, length, t: 0, d: C.STOP_T * (0.5 + (0.46 * (c + 1)) / cols), stopped: false });
+      for (const x of this.cells[c]!) { x.t = x.d = 1; x.wait = 0; }
+    }
+    this.paintSticky();
+    if (stuck) {
+      this.fx.burst(this.at(stuck.c, stuck.r), '#ffd35c', 26);
+      this.sound.sticky();
+    }
+    this.sound.spin(hot);
+  }
+
+  onWin(wins: Win[], amount: number, mult: number, hot: boolean, cascades: boolean): void {
+    const { def, slot } = this.game;
+    const color = (w: Win) => lookOf(def, w.t).color;
+    this.wins = wins.map((w) => ({ cells: w.cells, color: color(w) }));
+    this.winTime = C.CLEAR_T + (cascades ? 0 : 0.2);
+    for (const w of wins) for (const { c, r } of w.cells) {
+      const x = this.cells[c]?.[r];
+      if (!x) continue;
+      if (cascades && !slot.isSticky(c, r)) x.gone = C.CLEAR_T; else x.pulse = this.winTime;
+      this.fx.burst(this.at(c, r), color(w), 3 + Math.min(9, mult), 0.7 + Math.min(1, mult * 0.08));
+    }
+    const cells = winCells(wins), top = wins.reduce((a, b) => (b.amount > a.amount ? b : a));
+    this.roundSum += amount;
+    const middle = cells.reduce((p, { c, r }) => { const q = this.at(c, r); return { x: p.x + q.x / cells.length, y: p.y + q.y / cells.length }; }, { x: 0, y: 0 });
+    this.fx.float(middle, '+' + money(amount), color(top), Math.min(46, 22 + Math.log2(1 + amount / this.game.M.unit) * 2.2));
+    const n = Math.min(16, cells.length + Math.floor(Math.log2(1 + amount / this.game.M.unit)));
+    for (let i = 0; i < n; i++) {
+      const { c, r } = cells[i % cells.length]!;
+      this.fx.coin(this.at(c, r), { x: this.cash.x + (Math.random() - 0.5) * 60, y: this.cash.y }, 0.08 + i * 0.025, () => { this.bump = 1; this.sound.coin(); });
+    }
+    this.multBump = 1;
+    this.lastMult = mult;
+    if (mult >= 3) this.kick(1 + mult * 0.7);
+    if (top.n >= 5) this.banner.show('Fünf Walzen!', '#ffffff', { rank: 0, seconds: 0.75 });
+    this.sound.win(mult, hot);
+  }
+
+  onDrop(moves: Move[]): void {
+    this.readGrid();
+    this.wins = [];
+    for (const m of moves) {
+      const x = this.cells[m.c]![m.r]!;
+      x.from = m.r - m.from;
+      x.t = 0;
+      x.wait = 0;
+      x.d = C.DROP_T;
+    }
+  }
+
+  onFree(): void {
+    const { def } = this.game;
+    this.banner.show(`${def.free}!`, rgb(def.ui.hot), { rank: 4, seconds: C.HOLD_FREE + 0.25 });
+    this.light(0.5);
+    this.kick(12);
+    this.fx.burst(this.middle, rgb(def.ui.hot), 90, 2);
+    this.cells.forEach((reel, c) => reel.forEach((x, r) => { if (x.id === 'sc') { x.pulse = C.HOLD_FREE; this.fx.burst(this.at(c, r), '#ffd35c', 24); } }));
+    this.sound.free();
+  }
+
+  onRound(total: number, party: Party, free: boolean): void {
+    if (party) {
+      this.banner.show(party === 2 ? 'Mega-Gewinn!' : 'Großer Gewinn!', party === 2 ? '#ff7ad9' : '#ffd35c', { amount: total, rank: 2 + party, seconds: C.HOLD_BIG * party + 0.5 });
+      this.fx.fountain({ x: this.app.screen.width / 2, y: this.app.screen.height + 10 }, this.app.screen.width, this.app.screen.height, party === 2 ? 110 : 45);
+      this.fx.burst(this.middle, '#ffd35c', party === 2 ? 120 : 60, 2.2);
+      this.light(party === 2 ? 0.7 : 0.45);
+      this.kick(party === 2 ? 18 : 10);
+      this.sound.party(party);
+    } else if (free && total > 0) {
+      this.banner.show(this.game.def.free, rgb(this.game.def.ui.hot), { amount: total, rank: 2, seconds: C.HOLD_SUM + 0.2 });
+      this.sound.party(1);
+    }
+    if (free) this.paintSticky();
+  }
+
+  onBuilt(title: string, changes: StripChange[], grew: boolean): void {
+    this.layout();
+    if (grew) this.fillIn();
+    this.banner.show(title, rgb(this.tint), { rank: 5, seconds: 1.1 });
+    this.light(0.4);
+    this.kick(7);
+    this.sound.built();
+    const { x, y, w, h } = this.box;
+    for (let i = 0; i < 12; i++) {
+      const p = i / 12;
+      this.fx.burst({ x: x + w * p, y }, rgb(this.tint), 5);
+      this.fx.burst({ x: x + w * p, y: y + h }, rgb(this.tint), 5);
+    }
+    changes.forEach(({ c, s, dir }) => {
+      if (c >= this.game.M.cols) return;
+      const look = lookOf(this.game.def, s), p = this.at(c, dir === 'in' ? 0 : this.game.M.rows - 1);
+      this.fx.float(p, (dir === 'in' ? '+ ' : '− ') + look.name, s === 'st' ? '#c2cbe6' : look.color, 19);
+      this.fx.burst(p, look.color, 14);
+    });
+  }
+
+  onGoal(): void {
+    const { width, height } = this.app.screen;
+    this.banner.show('Geldziel geschafft!', '#ffd35c', { rank: 9, seconds: 2.4 });
+    for (let i = 0; i < 3; i++) setTimeout(() => this.fx.fountain({ x: width / 2, y: height + 10 }, width, height, 70), i * 380);
+    this.light(0.8);
+    this.kick(16);
+    this.sound.goal();
+  }
+
+  /** The large words on screen right now, for the playthrough script. */
+  get shouting(): string { return this.banner.text; }
+  private kick(n: number): void { if (!this.calm) this.shake = Math.min(20, Math.max(this.shake, n)); }
+  private light(a: number): void { this.flashA = Math.max(this.flashA, this.calm ? a * 0.3 : a); }
+
+  // --- every frame ---
+
+  /** `dt` real seconds, `step` game seconds, which is dt times speed or 0 while the game stands still. */
+  update(dt: number, step: number, speed: number): void {
+    const { game } = this, { slot, def } = game, { ui } = def;
+    this.now += dt;
+    const isFree = slot.hot || slot.rage > 0;
+    this.freeLook += ((isFree ? 1 : 0) - this.freeLook) * Math.min(1, dt * 6);
+    const goal = Math.min(1, (slot.mult - 1) / 9) * 0.7 + (isFree ? 0.35 : 0);
+    this.heat += (Math.min(1, goal) - this.heat) * Math.min(1, dt * 4);
+    const tone = mix(number(ui.tint), number(ui.hot), this.freeLook);
+
+    this.drawBack(dt, tone);
+    this.moveReels(step);
+    this.drawFrame(dt, tone);
+    this.drawWins(step);
+    this.drawNumbers(dt);
+    this.fx.update(dt, speed);
+    this.banner.update(dt * Math.max(1, speed * 0.8), this.calm);
+
+    this.shake *= Math.pow(0.0015, dt);
+    if (this.shake < 0.2) this.shake = 0;
+    this.world.position.set((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake);
+    this.flashA = Math.max(0, this.flashA - dt * 1.6);
+    this.flash.clear();
+    if (this.flashA > 0) this.flash.rect(0, 0, this.app.screen.width, this.app.screen.height).fill({ color: tone, alpha: this.flashA * 0.38 });
+  }
+
+  private drawBack(dt: number, tone: number): void {
+    const { width, height } = this.app.screen, size = Math.max(width, height);
+    this.lights.forEach((s, i) => {
+      const a = this.now * (0.11 + i * 0.05) + i * 2.1;
+      s.position.set(width / 2 + Math.cos(a) * width * 0.34, height * (0.3 + i * 0.25) + Math.sin(a * 1.3) * height * 0.12);
+      s.setSize(size * (0.95 + i * 0.15));
+      s.tint = tone;
+      s.alpha = 0.09 + this.heat * 0.13 + this.freeLook * 0.05;
+    });
+    const rate = (this.game.def.ui.look === 'ember' ? 16 : 8) + this.heat * 60;
+    if (Math.random() < rate * dt) this.fx.dust({ x: Math.random() * width, y: height * (0.35 + Math.random() * 0.7) }, tone, 40 + this.heat * 130);
+  }
+
+  private moveReels(step: number): void {
+    const { slot } = this.game, size = this.cell;
+    const winning = new Set(this.wins.flatMap((w) => w.cells.map(({ c, r }) => c * 100 + r)));
+    const resting = slot.phase !== 'stop';
+    this.cells.forEach((reel, c) => {
+      const turn = this.turns[c] ?? null;
+      let shift = 0, speed = 0;
+      if (turn && !turn.stopped) {
+        const k0 = Math.min(1, turn.t / turn.d);
+        turn.t += step;
+        const k = Math.min(1, turn.t / turn.d), e = overshoot(k);
+        shift = -turn.length * (1 - e);
+        speed = 1 - k;
+        turn.strip.forEach((s, i) => {
+          s.position.set((c + 0.5) * size, (reel.length + i + shift + 0.5) * size);
+          s.visible = s.y < this.box.h + size;
+          s.scale.set(1 - speed * 0.12, 1 + speed * 0.3);
+          s.alpha = 1 - speed * 0.35;
+        });
+        // Lands where the curve first reaches the end.
+        if (k0 < 0.72 && k >= 0.72) this.landed(c);
+        if (k >= 1) { turn.stopped = true; for (const s of turn.strip) s.visible = false; }
+      }
+      reel.forEach((x, r) => {
+        if (step > 0) {
+          if (x.wait > 0) x.wait -= step; else if (x.t < x.d) x.t = Math.min(x.d, x.t + step);
+          x.gone = x.gone > 0 ? Math.max(0.0001, x.gone - step) : 0;
+          x.pulse = Math.max(0, x.pulse - step);
+        }
+        const k = x.d ? x.t / x.d : 1, off = x.t < x.d ? -x.from * (1 - overshoot(k)) : 0;
+        const p = this.local(c, r), y = p.y + (off + shift) * size;
+        x.sprite.position.set(p.x, y);
+        x.glow.position.set(p.x, y);
+        let scale = 1, alpha = 1, light = 0;
+        if (x.gone > 0) {
+          const q = 1 - x.gone / C.CLEAR_T;
+          scale = q < 0.4 ? 1 + q * 0.6 : 1.24 * (1 - (q - 0.4) / 0.6);
+          light = 1 - q * 0.6;
+        } else if (x.pulse > 0) {
+          scale = 1 + 0.18 * Math.abs(Math.sin(x.pulse * 11));
+          light = 0.9;
+        } else if (winning.size && !winning.has(c * 100 + r)) alpha = 0.32;
+        if (!light && (x.id === 'sc' || x.id === 'wi')) light = 0.3 + 0.15 * Math.sin(this.now * 5 + c);
+        x.sprite.visible = !slot.isSticky(c, r);
+        x.sprite.scale.set(scale * (1 - speed * 0.12), scale * (1 + speed * 0.3));
+        x.sprite.alpha = alpha;
+        x.glow.tint = x.id === 'st' ? 0x222a44 : lookOf(this.game.def, x.id).color;
+        x.glow.alpha = light * (resting || !isPay(x.id) ? 1 : 0.5);
+        x.glow.setSize(size * 1.9);
+        x.glow.visible = light > 0;
+      });
+    });
+    this.stickies.children.forEach((s, i) => s.scale.set(1 + Math.sin(this.now * 5 + i) * 0.025));
+  }
+
+  private landed(c: number): void {
+    this.sound.reel(c);
+    this.cells[c]!.forEach((x, r) => {
+      if (x.id !== 'sc' || this.game.slot.hot) return;
+      this.stars++;
+      x.pulse = 0.35;
+      this.fx.burst(this.at(c, r), '#ffd35c', 12);
+      this.sound.star(this.stars);
+    });
+  }
+
+  private drawFrame(dt: number, tone: number): void {
+    const s = this.shown, b = this.box, k = Math.min(1, dt * 11), { ui } = this.game.def;
+    for (const key of ['x', 'y', 'w', 'h'] as const) s[key] = Math.abs(b[key] - s[key]) < 0.5 ? b[key] : s[key] + (b[key] - s[key]) * k;
+    const beat = 1 + this.heat * 0.9 + (this.wins.length ? 0.5 : 0), g = this.frame.clear();
+    const rect = (grow: number, radius: number) => g.roundRect(s.x - 8 - grow, s.y - 8 - grow, s.w + 16 + grow * 2, s.h + 16 + grow * 2, radius);
+    for (const [width, alpha] of [[34, 0.035], [22, 0.05], [12, 0.09]] as const) rect(4, 22).stroke({ color: tone, width, alpha: Math.min(0.5, alpha * beat) });
+    rect(0, 18).fill(ui.grid).stroke({ color: tone, width: 3 });
+    const cols = this.game.M.cols, w = s.w / cols;
+    for (let c = 0; c < cols; c++) {
+      g.roundRect(s.x + c * w + 2, s.y - 2, w - 4, s.h + 4, 8).fill({ color: rgb(ui.line), alpha: 0.32 });
+    }
+    // Reel 1 decides about every win, so it carries the light.
+    g.roundRect(s.x + 2, s.y - 2, w - 4, s.h + 4, 8).fill({ color: tone, alpha: 0.07 + this.heat * 0.06 });
+
+    // Running lights on the frame.
+    const x = s.x - 8, y = s.y - 8, W = s.w + 16, H = s.h + 16, around = 2 * (W + H), run = this.now * (3 + this.heat * 10 + this.freeLook * 8);
+    this.bulbs.forEach((bulb, i) => {
+      let d = (i / BULBS) * around;
+      if (d < W) bulb.position.set(x + d, y);
+      else if ((d -= W) < H) bulb.position.set(x + W, y + d);
+      else if ((d -= H) < W) bulb.position.set(x + W - d, y + H);
+      else bulb.position.set(x, y + H - (d - W));
+      const on = this.wins.length ? (Math.floor(this.now * 12) + i) % 2 : Math.max(0, Math.sin(i * 0.857 - run)) ** 3;
+      bulb.tint = this.wins.length ? 0xffe08a : tone;
+      bulb.alpha = 0.25 + on * 0.75;
+      bulb.setSize(9 + on * 9);
+    });
+  }
+
+  /** Light runs along the reels from symbol to symbol. */
+  private drawWins(step: number): void {
+    const g = this.lines.clear();
+    if (!this.wins.length) return;
+    this.winTime -= step;
+    const alpha = Math.max(0, Math.min(1, this.winTime / 0.25)) * 0.75;
+    for (const w of this.wins) {
+      for (const a of w.cells) for (const b of w.cells) {
+        if (b.c !== a.c + 1) continue;
+        const p = this.local(a.c, a.r), q = this.local(b.c, b.r);
+        g.moveTo(p.x, p.y).lineTo(q.x, q.y).stroke({ color: w.color, width: 10, alpha: alpha * 0.22 });
+        g.moveTo(p.x, p.y).lineTo(q.x, q.y).stroke({ color: w.color, width: 3, alpha });
+      }
+    }
+    if (this.winTime <= 0 && this.game.slot.phase === 'idle') this.wins = [];
+  }
+
+  private drawNumbers(dt: number): void {
+    const { game } = this, { slot, M } = game;
+    const set = (t: Text, s: string) => { if (t.text !== s) t.text = s; };
+    const go = (from: number, to: number, rate: number) => (Math.abs(to - from) < 1 || to < from ? to : from + (to - from) * Math.min(1, dt * rate));
+    this.shownCash = go(this.shownCash, game.coins, 6);
+    set(this.cash, money(this.shownCash));
+    this.bump = Math.max(0, this.bump - dt * 7);
+    this.cash.scale.set(1 + this.bump * 0.12);
+    // This line belongs to the free spins while they run.
+    const side = game.sideIncome, left = slot.rage, on = slot.hot || left > 0;
+    this.side.style.fill = on ? rgb(game.def.ui.hot) : '#a9b2d3';
+    if (on) set(this.side, left ? `${game.def.free}: noch ${left} ${left === 1 ? 'Freispiel' : 'Freispiele'}` : `${game.def.free}: letztes Freispiel`);
+    else set(this.side, side ? `Kasse, fertige Automaten zahlen ${side < 10 ? side.toLocaleString('de-DE', { maximumFractionDigits: 1 }) : money(side)} pro Sekunde` : 'Kasse');
+    this.side.scale.set(1);
+    this.side.scale.set(Math.min(on ? 1.25 : 1, (this.app.screen.width - 20) / this.side.width));
+
+    this.shownSum = go(this.shownSum, this.roundSum, 9);
+    this.sum.visible = this.shownSum >= 1;
+    set(this.sum, '+' + money(this.shownSum));
+    this.sum.style.fill = slot.hot ? rgb(game.def.ui.hot) : '#ffffff';
+
+    this.multBump = Math.max(0, this.multBump - dt * 4);
+    if (slot.phase === 'idle' || slot.phase === 'stop') this.lastMult = slot.mult;
+    this.mult.visible = M.mult;
+    set(this.mult, `×${this.lastMult}`);
+    const hot = Math.min(1, (this.lastMult - 1) / 8);
+    this.mult.style.fill = mix(0xb8c4ea, 0xff4d3c, smooth(hot));
+    this.mult.scale.set(1 + smooth(this.multBump) * 0.35 + hot * 0.15);
+  }
+}

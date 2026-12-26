@@ -26,6 +26,7 @@ Alle Regeln sind im Klickdummy gebaut und getestet.
 - **Freispiele:** Drei Sterne geben drei Freispiele.
   - Automat 1, „Raserei": Der Multiplikator fällt in den Freispielen nicht zurück.
   - Automat 2, „Klebe-Joker": In jedem Freispiel bleibt ein weiterer Joker auf Walze 3 bis 5 kleben.
+  - Automat 3, „Wachsende Walzen" (entschieden, noch nicht gebaut): Jeder Gewinn im Freispiel schiebt eine Reihe dazu, von 4 bis etwa 8.
 - **Start:** 3 Walzen mal 3 Reihen, ohne Extras.
 - **Walzenstreifen am Start:** 4 Blau, 3 Grün, 2 Lila, 1 Orange, 1 Gold, 2 Steine.
 - **Werte:** Blau 1, Grün 2, Lila 4, Orange 10, Gold 30. Joker zählt als alles, Stein tut nichts.
@@ -61,6 +62,39 @@ Gewinnplus eines einzelnen Rigs auf dem voll ausgebauten Automaten:
 
 Auf Automat 2 ist der Joker klar zu stark, Stapeln und Sterne sind zu schwach. Das ist noch nicht angeglichen.
 
+## Die erste spielbare Version in Zahlen
+
+Gemessen mit `npm run sim`, Tempo ×1, alle Rig-Kombinationen gleich oft. Der simulierte Spieler kauft, was am billigsten ist, zwei Sekunden nachdem er es sich leisten kann.
+
+| Was | Automat 1 (Juwelen) | Automat 2 (Glut) |
+| --- | --- | --- |
+| Geldziel | 9.500 | 1.800.000 |
+| Käufe im Baum | 9, davon 3 Gabelungen | 12, davon 5 Gabelungen |
+| Abstand zwischen zwei Käufen | 19 bis 56 Sekunden | 15 bis 52 Sekunden |
+| Zeit bis zum Ziel, Median | 6:23 | 7:32 |
+| Zeit bis zum Ziel, 8 von 10 Spielen | 5:08 bis 7:38 | 5:44 bis 9:34 |
+
+Fürs Geldziel zählt alles Verdiente, auch das Einkommen fertiger Automaten. Eine Gabelung hält den Stamm nicht auf, man kann sie auch später kaufen.
+
+**Die Gabelungen.** Die Zahl sagt, um wie viel die linke Seite im Schnitt schneller zum Ziel führt. In Klammern steht die Spanne, je nachdem, welche anderen Rigs man hat. Auf Automat 2 schwanken die einzelnen Werte durch Glück noch um einige Prozent.
+
+| Automat | Gabelung | Vorteil links |
+| --- | --- | --- |
+| 1 | Blau stapeln / Stein raus | −1,0 % (−3,0 bis +1,4) |
+| 1 | Joker rein / Auszahlung hoch | −0,7 % (−2,8 bis +1,2) |
+| 1 | Heißer Start / Volle Breite | +2,0 % (+1,5 bis +2,6) |
+| 2 | Turbo / Asche veredeln | −1,9 % (−5,2 bis +5,7) |
+| 2 | Stein raus / Sonne veredeln | +2,4 % (−4,2 bis +9,3) |
+| 2 | Joker rein / Volle Breite | −1,4 % (−4,6 bis +2,4) |
+| 2 | Auszahlung hoch / Mehr Sonne | −0,4 % (−6,3 bis +4,8) |
+| 2 | Heißer Start / Sterne dazu | +1,7 % (−2,2 bis +5,6) |
+
+Einzige Gabelung mit einer Seite, die in jeder Kombination vorn lag: Heißer Start auf Automat 1, mit rund 8 Sekunden Vorsprung.
+
+Neue Rigs gegenüber dem Dummy: Turbo (kaum Pause zwischen Drehs), Heißer Start (Multiplikator beginnt bei zwei), Volle Breite (fünf Walzen zählen fünfzehnfach), Blau oder Gold veredeln (zählt doppelt). „Blau raus" ist gebaut, aber zu schwach und steht in keinem Baum. Automat 2 hat im Stamm zusätzlich ein viertes Freispiel.
+
+**Einkommen fertiger Automaten:** Automat 1 zahlt auf Automat 2 rund 8 pro Sekunde. Der erste Kauf kommt damit nach 22 statt 25 Sekunden, das Ziel nach 7:32 statt 7:41 Minuten. Am Anfang spürbar, später egal.
+
 ## Rückmeldungen aus den Tests
 
 - Risiko nervt, blindes Glück wirkt unkontrollierbar.
@@ -88,7 +122,7 @@ TypeScript, Vite und PixiJS. Die Spiellogik ist ein reines Modul ohne Grafik, da
 
 ## Erster Prototyp
 
-- Drei Automaten, jeder mit Geldziel und eigenem Freispiel-Modus.
+- Drei Automaten, jeder mit Geldziel und eigenem Freispiel-Modus. Gebaut sind Automat 1 und 2.
 - Baum mit Ausbau und Rigs, der nach jedem Ziel wächst.
 - Speichern im Browser.
 - Nicht drin: Offline-Gewinn, Shop, Story.
@@ -97,8 +131,7 @@ TypeScript, Vite und PixiJS. Die Spiellogik ist ein reines Modul ohne Grafik, da
 
 1. Gibt es einen Bonus für schnelles Erreichen des Ziels (Chance auf mehr, kein Verlust)?
 2. Thema und Name.
-3. Welchen Freispiel-Modus bekommt Automat 3?
-4. Wie hoch ist das Einkommen fertiger Automaten?
+3. Wie hoch ist das Einkommen fertiger Automaten? Vorschlag im Spiel: 10 % des letzten Einkommens (`SIDE_SHARE` in `src/core/data.ts`).
 
 ## Parkliste
 

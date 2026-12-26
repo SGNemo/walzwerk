@@ -1,35 +1,124 @@
-import '@fontsource/chakra-petch/600.css';
+import '@fontsource/chakra-petch/latin-500.css';
+import '@fontsource/chakra-petch/latin-600.css';
+import '@fontsource/chakra-petch/latin-700.css';
+import './ui/style.css';
+import 'pixi.js/unsafe-eval'; // pages with a strict security policy forbid generated code
 import { Application } from 'pixi.js';
-import { newMachine, rng32, Slot } from './core/index.ts';
-import { SlotView } from './view/SlotView.ts';
+import { describe, Game, rng32 } from './core/index.ts';
+import type { GameEvents, Save } from './core/index.ts';
+import { loadGame, loadSettings, saveGame, saveSettings } from './store.ts';
+import { dialogOpen, goalReached, intro, menu } from './ui/dialogs.ts';
+import { $, Panel } from './ui/Panel.ts';
+import { Sound } from './view/sound.ts';
+import { Stage } from './view/Stage.ts';
 
-const host = document.getElementById('app')!;
+const host = $('stage');
 const app = new Application();
 await Promise.all([
-  app.init({ background: '#070a14', resizeTo: host, antialias: true, autoDensity: true, resolution: Math.min(2, window.devicePixelRatio || 1) }),
-  document.fonts.load("600 48px 'Chakra Petch'"),
+  app.init({ backgroundAlpha: 0, resizeTo: host, antialias: true, autoDensity: true, resolution: Math.min(2, window.devicePixelRatio || 1), preference: 'webgl' }),
+  ...[500, 600, 700].map((w) => document.fonts.load(`${w} 48px 'Chakra Petch'`).catch(() => [])),
 ]);
 host.append(app.canvas);
 
-// ?seed=5 replays the same spins, used for the screenshots.
-const wanted = Number(new URLSearchParams(location.search).get('seed'));
-const seed = wanted || crypto.getRandomValues(new Uint32Array(1))[0]!;
+// ?seed=5 replays the same spins and ?test opens the game to the playthrough script. Both start afresh and store nothing.
+const query = new URLSearchParams(location.search), seed = Number(query.get('seed')), testing = query.has('test') || seed > 0;
+const rng = rng32(seed || crypto.getRandomValues(new Uint32Array(1))[0]!);
 
-let cash = 0;
-const slot: Slot = new Slot(newMachine(0), rng32(seed), {
-  spin: () => view.onSpin(),
-  win: (wins, amount) => { cash += amount; view.onWin(wins, amount); },
+const settings = testing ? { speed: 1 as const, sound: false, auto: true } : loadSettings();
+const sound = new Sound();
+sound.on = settings.sound;
+let speed: number = settings.speed, stored = true, unsaved = 0;
+
+const events: GameEvents = {
+  spin: (hot, stuck) => stage.onSpin(hot, stuck),
+  win: (wins, amount, mult, _step, hot, cascades) => stage.onWin(wins, amount, mult, hot, cascades),
+  drop: (moves) => stage.onDrop(moves),
+  rage: () => stage.onFree(),
+  round: (total, party, free) => { stage.onRound(total, party, free); save(); },
+  built: (id, changes, grew) => stage.onBuilt(describe(game.mi, id).title, changes, grew),
+  goal: () => { stage.onGoal(); save(); setTimeout(celebrate, 2300); },
+};
+const create = (from: Save | null) => { const g = new Game(rng, events, from); g.slot.auto = settings.auto; return g; };
+
+const old = testing ? null : loadGame();
+let game = create(old);
+const stage = new Stage(app, sound, game);
+const panel = new Panel(game, (id) => {
+  if (!game.buy(id)) return;
+  sound.buy();
+  panel.update();
+  save();
 });
-const view = new SlotView(app.renderer, slot);
-app.stage.addChild(view.root);
+panel.onReady = () => sound.ready();
 
-const resize = () => view.resize(app.screen.width, app.screen.height);
-resize();
-app.renderer.on('resize', resize);
+function save(): void {
+  unsaved = 0;
+  if (!testing) stored = saveGame(game.toSave());
+}
+function show(): void {
+  panel.setGame(game);
+  stage.setGame(game);
+}
+function celebrate(): void {
+  if (!game.won) return; // started over in the meantime
+  goalReached(game, () => {
+    if (game.hasNext) game.next(); else game.keepOn();
+    show();
+    save();
+  });
+}
+
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
+const still = () => { stage.calm = motion.matches; };
+motion.addEventListener('change', still);
+still();
+show();
+app.renderer.on('resize', () => stage.layout());
+
+// --- controls ---
+function controls(): void {
+  $('auto').setAttribute('aria-pressed', String(settings.auto));
+  $('sound').setAttribute('aria-pressed', String(settings.sound));
+  $('speed').textContent = `Tempo ×${settings.speed}`;
+  $('spin').hidden = settings.auto;
+  if (!testing) saveSettings(settings);
+}
+const spin = () => { if (!game.slot.auto && game.slot.phase === 'idle') game.slot.want = true; };
+$('spin').addEventListener('click', spin);
+$('auto').addEventListener('click', () => { settings.auto = game.slot.auto = !settings.auto; controls(); });
+$('speed').addEventListener('click', () => { speed = settings.speed = (settings.speed % 3 + 1) as 1 | 2 | 3; controls(); });
+$('sound').addEventListener('click', () => { sound.on = settings.sound = !settings.sound; sound.unlock(); controls(); });
+$('menu').addEventListener('click', () => menu(game, stored, () => { game = create(null); show(); save(); intro(game, () => {}); }));
+addEventListener('keydown', (e) => {
+  if (e.code !== 'Space' || dialogOpen() || settings.auto) return;
+  e.preventDefault(); // otherwise it also presses the focused button
+  if (!e.repeat) spin();
+});
+for (const e of ['pointerdown', 'pointerup', 'keydown']) addEventListener(e, () => sound.unlock());
+addEventListener('pagehide', save);
+document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+controls();
+
+if (game.won) celebrate();
+else if (!old) intro(game, () => sound.unlock());
+
+/** Small steps keep the timing the same at every speed. */
+const STEP = 1 / 60;
 app.ticker.add(({ deltaMS }) => {
   const dt = Math.min(0.05, deltaMS / 1000);
-  slot.tick(dt);
-  view.update(dt, cash);
-  host.dataset.phase = slot.phase; // lets the screenshot script wait for a win
-  host.dataset.cash = String(cash);
+  const paused = dialogOpen();
+  let step = 0;
+  if (!paused && !game.won) {
+    for (let left = dt * speed; left > 1e-6; left -= STEP) {
+      const s = Math.min(STEP, left);
+      game.tick(s);
+      step += s;
+    }
+    if ((unsaved += dt) > 5) save();
+  }
+  stage.update(dt, step, speed);
+  panel.update();
+  $<HTMLButtonElement>('spin').disabled = game.slot.phase !== 'idle' || game.slot.rage > 0;
 });
+
+if (testing) Object.assign(window, { walzwerk: { game: () => game, skip: (seconds: number) => { for (let t = 0; t < seconds && !game.won; t += STEP) game.tick(STEP); }, banner: () => stage.shouting } });
