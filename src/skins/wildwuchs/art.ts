@@ -24,15 +24,21 @@ export interface WildArt {
 }
 const urls = import.meta.glob('./img/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const load = (name: string) => Assets.load<Texture>({ src: urls[`./img/${name}.webp`]!, parser: 'texture' });
-/** Loads what is painted and draws the rest. */
+type Shared = Omit<WildArt, 'log' | 'sign'>;
+let shared: Promise<Shared> | null = null;
+/** Loads what is painted and draws the rest. Only log and sign depend on the number of reels. */
 export async function loadArt(cols: number): Promise<WildArt> {
+  shared ??= loadShared().catch((e: unknown) => { shared = null; throw e; });
+  return { ...(await shared), log: p.paintLog(cols), sign: p.paintSign(cols) };
+}
+async function loadShared(): Promise<Shared> {
   await document.fonts.load(`400 40px ${FONT}`).catch(() => []);
   const [figur, armL, armR] = await Promise.all([load('figur'), load('arm-l'), load('arm-r')]);
   const ids: SymbolId[] = ['a', 'b', 'c', 'd', 'e', 'wi', 'sc', 'st'], kinds: PlantKind[] = ['leaf', 'fern', 'monstera', 'flower', 'curl', 'bud'];
   return {
     symbols: Object.fromEntries(ids.map((id) => [id, p.paintSymbol(id)])) as WildArt['symbols'],
     back: p.paintJungle(false), backFree: p.paintJungle(true),
-    trunk: p.paintTrunk(), log: p.paintLog(cols), sign: p.paintSign(cols),
+    trunk: p.paintTrunk(),
     plants: Object.fromEntries(kinds.map((k) => [k, [0, 1, 2, 3, 4, 5].map((i) => p.paintPlant(k, i > 2, i))])) as WildArt['plants'],
     figure: { figur, 'arm-l': armL, 'arm-r': armR }, places,
     puff: p.paintPuff(), splat: p.paintSplat(), confetti: p.paintConfetti(), coins: [1, 0.75, 0.4, 0.12, 0.4, 0.75].map(p.paintCoin), speed: p.paintSpeed(),

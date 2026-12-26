@@ -47,6 +47,7 @@ Effekte je Slot: Dreh, Walze stoppt (bei Juwelen: Stein landet), Gewinn klein, G
 ## Wildwuchs: wie er gebaut ist
 
 - Vorschau: `look-wildwuchs.html`, bauen mit `LOOK=wildwuchs npx vite build -c vite.look.config.mts`, Bilder mit `LOOK=wildwuchs node scripts/look-shot.ts handy 1 hoch:20`. Sie spielt echte Drehs mit den Regeln aus `src/core`.
+- Im Spiel: `index.ts` meldet den Look an, `style.css` kleidet die Seite drumherum ein. Reihen, die sich vor oder nach den Freispielen ändern, wechseln unsichtbar hinter den Blättern.
 - Bühne in `src/skins/wildwuchs/`: `Board` (Symbole fallen, platzen), `Frame` (wuchernder Rahmen), `Chameleon` (Figur), `Shout` (Comic-Rufe), `WildwuchsScene` (alles zusammen).
 - Die Unterkante der Walzen bleibt fest, Reihen kommen oben dazu. Ab der Höhe, die am Handy fehlt, werden die Felder flacher.
 - `art/cut_wildwuchs.py` zerlegt das gemalte Chamäleon in Körper und zwei Arme und entfernt den Schatten. Pupillen, offenes Maul und Zunge zeichnet das Spiel.

@@ -1,5 +1,7 @@
 import { BitmapText, Container, Graphics, Sprite } from 'pixi.js';
-import type { Cell, Grid, Move, SymbolId, Win } from '../../core/index.ts';
+import type { Cell, Grid, Move, SlotLike, SymbolId, Win } from '../../core/index.ts';
+import type { WildwuchsBuild } from '../../core/index.ts';
+import type { SlotScene } from '../../view/Show.ts';
 import { Clock, ease } from '../kit/clock.ts';
 import type { Mixer } from '../kit/Mixer.ts';
 import { Particles } from '../kit/Particles.ts';
@@ -18,14 +20,14 @@ const LEAVES = [0x8df22c, 0x22c46a, 0xb4ee2e], NEON = [0xff4fd0, 0x25e6d8, 0xfff
 /** Steps of a big win, as multiples of the stake. */
 export const TIERS = [{ from: 10, word: ['Wild!'], time: 2 }, { from: 25, word: ['Irre!'], time: 2.8 }, { from: 60, word: ['Völlig', 'irre!'], time: 3.8 }] as const;
 export const NAMES: Record<SymbolId, string> = { a: 'Blatt', b: 'Tropfen', c: 'Beere', d: 'Blüte', e: 'Krone', wi: 'Joker', sc: 'Stern', st: 'Stein' };
-/** Rows he needs to be completely out of his mind. */
+/** The reels never get higher than this. */
 const TOP = 8;
 /** Seconds that a phase takes by itself. A shorter wish from the game makes it run faster, up to a limit. */
 const NATURAL = { spin: 1.05, wins: 1.05, drop: 0.55 }, FASTEST = 1.9;
 interface Timed { time?: number }
 
 /** Everything that Wildwuchs shows. It gets results and plays them, it never decides anything. */
-export class WildwuchsScene {
+export class WildwuchsScene implements SlotScene {
   readonly root = new Container();
   readonly clock = new Clock();
   /** Less movement and no flashes. */
@@ -42,8 +44,8 @@ export class WildwuchsScene {
   private readonly flash = new Graphics(); private readonly wipe = new Container(); private readonly wipeSides = [new Container(), new Container()] as const;
   private readonly shouts = new Set<Shout>();
 
-  private w = 1; private h = 1; private rows: number; private open: number; private startRows: number; private tall = true; private cw = 60; private ch = 60; private baseMad = 0; private step = 0;
-  private free = false; private night = 0; private shake = 0; private flyDue = 0; private rain = 0; private sumSize = 60; private skip: (() => void) | null = null; private heroScale = 1; private party = false; private licking = false;
+  private w = 1; private h = 1; private rows: number; private open: number; private startRows: number; /** Rows he needs to be completely out of his mind. */ private top = TOP; private spins = -1; private tall = true; private cw = 60; private ch = 60; private baseMad = 0; private step = 0;
+  private free = false; private night = 0; private shake = 0; private flyDue = 0; private rain = 0; private sumSize = 60; private skip: (() => void) | null = null; private heroScale = 1; private party = false; private later = 0; private licking = false;
 
   constructor(art: WildArt, mix: Mixer, texts: { money(cents: number): string }, grid: Grid) {
     this.art = art; this.mix = mix; this.money = texts.money; this.cols = grid.length; this.rows = this.open = this.startRows = grid[0]!.length;
@@ -70,7 +72,7 @@ export class WildwuchsScene {
   // --- layout ---
 
   resize(w: number, h: number): void {
-    this.w = w; this.h = h; this.tall = w / h < 0.95;
+    this.w = w; this.h = h; this.tall = w / h < 0.95 || (w < 480 && w / h < 1.3);
     for (const s of [this.back, this.backFree]) { s.scale.set((Math.max(w, h) / 1400) * 1.08); s.position.set(w / 2, h / 2); }
     this.dark.clear().rect(-50, -50, w + 100, h + 100).fill(0x12042a); this.flash.clear().rect(-50, -50, w + 100, h + 100).fill(0xffffff);
     this.wipe.position.set(w / 2, h / 2); for (const s of this.wipeSides) s.scale.set(Math.max(w / 900, h / 900));
@@ -79,7 +81,7 @@ export class WildwuchsScene {
   }
   /** Runs in every frame, because the rows grow smoothly. The lower edge never moves. */
   private place(): void {
-    const { w, h, tall, cols } = this, signH = Math.min(62, Math.max(34, h * 0.075)), top = tall ? Math.max(150, h * 0.265) : 8;
+    const { w, h, tall, cols } = this, signH = Math.min(62, Math.max(34, h * 0.075)), top = tall ? Math.max(Math.min(150, h * 0.3), h * 0.265) : 8;
     const cw = tall ? Math.min((w - 4) / (cols + 0.9), 110) : Math.min((w * 0.5) / (cols + 1), ((h - signH - 30) / TOP) * 1.45);
     const avail = h - signH - 8 - cw * 0.42 - top, ch = Math.min(cw, avail / this.open, tall ? Infinity : avail / 4.6), bw = cols * cw, bh = ch * this.open;
     this.cw = cw; this.ch = ch;
@@ -103,13 +105,13 @@ export class WildwuchsScene {
   private at(x: Cell): { x: number; y: number } { const p = this.board.at(x); return { x: this.machine.x + p.x, y: this.machine.y + p.y }; }
   private say(text: string, info = this.ways()): void { this.line.text = text; this.info.text = info; }
   private ways(): string { return this.free ? `${this.rows} Reihen · ${(this.rows ** this.cols).toLocaleString('de-DE')} Wege` : ''; }
-  private idleText(): void { if (this.free) this.say('Jeder Gewinn wächst!'); else this.say(`${(this.rows ** this.cols).toLocaleString('de-DE')} Wege`, ''); }
+  private idleText(): void { if (this.free) this.say(this.spins < 0 ? 'Jeder Gewinn wächst!' : this.spins ? `Noch ${this.spins} ${this.spins === 1 ? 'Freispiel' : 'Freispiele'}` : 'Letztes Freispiel!'); else this.say(`${(this.rows ** this.cols).toLocaleString('de-DE')} Wege`, ''); }
 
   tick(dt: number): void {
     dt = Math.min(dt, 0.05);
     this.clock.tick(dt);
     const t = this.clock.now, { w, h, calm } = this;
-    const grown = this.free ? Math.max(0, (this.open - this.startRows) / Math.max(1, TOP - this.startRows)) : 0;
+    const grown = this.free ? Math.max(0, (this.open - this.startRows) / Math.max(1, this.top - this.startRows)) : 0;
     this.hero.mad += (Math.min(1, Math.max(this.free ? 0.12 + grown * 0.88 : 0, this.baseMad)) - this.hero.mad) * Math.min(1, dt * 4);
     if (this.hero.mad > 0.985) this.hero.mad = 1;
     this.frame.wild += ((this.free ? 0.3 + grown * 0.7 : 0.1) - this.frame.wild) * Math.min(1, dt * 3.5);
@@ -148,7 +150,13 @@ export class WildwuchsScene {
     void s.enter(); await this.clock.wait(hold); this.shouts.delete(s); await s.leave();
   }
   /** A short word over the machine. */
-  toast(text: string, big = false): void { void this.shout([text], big ? 1 : 0, big ? 1 : 0.7, big ? 0.85 : 0.6); }
+  toast(text: string, big = false): Promise<void> {
+    if (big) { this.hero.cheer(1.4); this.play('yell', { gap: 0 }); }
+    // long names of upgrades go on two lines
+    const words = text.split(' '), lines = text.includes('\n') ? text.split('\n') : text.length > 13 && words.length > 1 ? [words.slice(0, Math.ceil(words.length / 2)).join(' '), words.slice(Math.ceil(words.length / 2)).join(' ')] : [text];
+    return this.shout(lines, big ? 1 : 0, big ? 1.4 : 0.8, big ? 0.92 : 0.72);
+  }
+  left(n: number): void { this.spins = n; if (this.free) this.idleText(); }
   note(text: string): void { this.say(text); }
 
   // --- course of a spin ---
@@ -235,8 +243,9 @@ export class WildwuchsScene {
   }
   /** The heart of this slot: he smashes the log upwards and a new row opens. */
   async grow(rows: number, full = false): Promise<void> {
-    const from = this.open, more = rows > this.rows; this.rows = rows; this.board.resize(rows);
-    if (!more) { await this.clock.run(0.45, (x) => { this.open = from + (rows - from) * x; }, ease.inOut); if (!this.free) this.idleText(); return; }
+    // Before the free spins and after them the height changes behind the leaves.
+    if (!this.free || rows < this.rows) { this.later = rows; return; }
+    const from = this.open; this.rows = rows; this.board.resize(rows);
     this.hero.hop(1.3); this.play('yell', { rate: 0.85 + (rows - 4) * 0.09, gap: 0 }); this.play('grow', { rate: 0.8 + (rows - 4) * 0.1, gap: 0 });
     this.say(full ? 'Volle Höhe!' : `Reihe ${rows}!`);
     void this.shout(full ? ['Volle', 'Höhe!'] : [`Reihe ${rows}!`], full ? 2 : rows > 6 ? 1 : 0, full ? 1.15 : 0.55, full ? 0.95 : 0.5 + rows * 0.03, this.tall ? -this.h * 0.02 : 0);
@@ -258,7 +267,7 @@ export class WildwuchsScene {
     void this.clock.run(0.25, (x) => { this.dark.alpha = 0.62 * x; this.speed.alpha = 0.2 * x; });
     let from = 0, word: Shout | null = null;
     for (let i = 0; i < steps; i++) {
-      const s = TIERS[i]!, to = i === steps - 1 ? amount : Math.round(bet * TIERS[i + 1]!.from), start = from;
+      const s = TIERS[i]!, to = i === steps - 1 ? amount : Math.round(Math.min(bet * TIERS[i + 1]!.from, (amount * (i + 1)) / steps)), start = from;
       if (word) { this.shouts.delete(word); void word.leave(); }
       word = this.words.addChild(new Shout(this.art, this.clock, s.word, i, Math.min(this.tall ? this.w : this.w * 0.52, 640) * (0.78 + i * 0.09))); word.y = this.tall ? -this.h * 0.02 : 0; this.shouts.add(word); void word.enter(0.05);
       this.play((['tier1', 'tier2', 'tier3'] as const)[i]!, { gap: 0 }); this.shake = 10 + i * 6; if (!this.calm) this.flash.alpha = 0.4 + i * 0.2;
@@ -304,7 +313,11 @@ export class WildwuchsScene {
     await this.clock.wait(0.16); await this.clock.run(0.5, (x) => move(1 - x), ease.inOut);
     this.wipe.visible = false;
   }
-  enter(free: boolean): void { this.free = free; this.night = free ? 1 : 0; this.baseMad = 0; if (free) this.startRows = Math.min(this.rows, TOP - 1); this.idleText(); }
+  enter(free: boolean, slot?: SlotLike): void {
+    if (slot) { const { growFrom, growTo } = slot.B as WildwuchsBuild; this.startRows = Math.min(growFrom, growTo - 1); this.top = growTo; if (free) this.spins = slot.left; }
+    if (this.later) { this.rows = this.open = this.later; this.later = 0; this.board.resize(this.rows); }
+    this.free = free; this.night = free ? 1 : 0; this.baseMad = 0; this.idleText();
+  }
   coinsBurst(): void { this.fountain(26); }
   destroy(): void { this.clock.stop(); this.mix.endAll(); this.root.destroy({ children: true }); }
 }

@@ -136,7 +136,7 @@ function summary(sum: number, spins: number, top: number): void {
   const go = screen(p('word', 'Abrechnung'), total, p('note', `${spins} Freispiele, bis auf ${top} Reihen gewuchert. Das ${Math.round(sum / BET).toLocaleString('de-DE')}-Fache deines Einsatzes.`));
   go.textContent = 'Weiter';
   void s.clock.run(2, (x) => { total.textContent = money(Math.round(sum * (1 - (1 - x) ** 3))); if (x < 1) mixer.play('tick', { gap: 0.06, rate: 1 + x * 0.3 }); }).then(() => { mixer.play('total'); s.coinsBurst(); });
-  go.addEventListener('click', () => { cash += sum; void s.change(false, () => { inFree = false; busy = false; void mixer.music('musik'); hud(); void s.grow(build.rows); }); });
+  go.addEventListener('click', () => { cash += sum; void s.grow(build.rows); void s.change(false, () => { inFree = false; busy = false; void mixer.music('musik'); hud(); }); });
 }
 
 const MOMENTS: [string, string, () => void][] = [

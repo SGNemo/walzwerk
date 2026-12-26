@@ -107,6 +107,8 @@ export class Board {
   resize(rows: number): void { this.rows = rows; for (const f of [...this.faces]) if (f.b >= rows) this.remove(f); }
   async drop(moves: readonly Move[], grid: Grid): Promise<void> {
     this.calmDown();
+    // Whoever comes back to the slot in the middle of a win has not seen the symbols burst.
+    for (const m of moves) if (!moves.some((q) => q.c === m.c && q.from === m.r)) { const f = this.face(m); if (f) this.remove(f); }
     const was = [...this.faces], h = this.rows - 1;
     await Promise.all(moves.map(async (m) => {
       const id = grid[m.c]![m.r]!, b = h - m.r;
