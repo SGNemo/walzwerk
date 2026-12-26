@@ -15,6 +15,8 @@ export interface Mark extends Cell { plate: string; text?: string; power: number
 export interface Skin {
   colors: Colors;
   symbols: Record<SymbolId, string>;
+  /** Painted symbols side by side in the order of `ids`, for buttons and lists. If they do not load, draw() fills in. */
+  sheet?: { url: string; cell: number; ids: readonly string[] };
   /** Draws one symbol around (0, 0) into a square of `size`. */
   draw(g: CanvasRenderingContext2D, id: SymbolId, size: number): void;
   /** Shows how the wins came about. `at` gives the middle of a cell, `cell` its size, `alpha` fades out. */

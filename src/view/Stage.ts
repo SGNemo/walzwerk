@@ -7,6 +7,7 @@ import type { Point } from './Effects.ts';
 import { money } from './format.ts';
 import { skinOf } from './skins/index.ts';
 import type { Skin } from './skins/index.ts';
+import type { Show } from './Show.ts';
 import type { Sound } from './sound.ts';
 import { effectTextures, FONT, symbolTextures, SYMBOLS } from './symbols.ts';
 import type { SymbolTextures } from './symbols.ts';
@@ -36,7 +37,7 @@ const BULBS = 44;
 const STILL = { from: 0, t: 1, d: 1, wait: 0, gone: 0, pulse: 0 };
 
 /** Draws the running machine with cash and celebrations. Reads the game, never changes it. */
-export class Stage {
+export class Stage implements Show {
   private readonly app: Application;
   private readonly sound: Sound;
   private game: Game;
@@ -136,8 +137,14 @@ export class Stage {
     return t;
   }
 
+  /** Everything here fits into the time of the game. */
+  readonly waiting = false;
+  hurry(): boolean { return false; }
+  leave(): void { this.world.visible = false; }
+
   /** Another game or another slot. */
   setGame(game: Game): void {
+    this.world.visible = true;
     this.game = game;
     this.p = game.places[game.current ?? 0]!;
     this.skin = skinOf(this.p.def);

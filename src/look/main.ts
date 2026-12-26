@@ -132,7 +132,7 @@ async function freeSpins(): Promise<void> {
     hud('Freispiel', `${i + 1} von ${FREE}`);
     const g = freeGrid(i);
     for (const x of s.sticky) g[x.c]![x.r] = 'wi';
-    await s.spin(g, { quick: 0.8 });
+    await s.spin(g, { time: 1.28 });
     await s.stick(g.flatMap((reel, c) => reel.flatMap((id, r) => (id === 'wi' ? [{ c, r }] : []))));
     last = g;
     const { wins, amount } = judge(g);

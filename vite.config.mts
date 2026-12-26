@@ -25,7 +25,7 @@ export default defineConfig(({ mode }) => ({
   base: './',
   plugins: mode === 'single' ? [oneFile] : [],
   build: {
-    target: 'es2023', chunkSizeWarningLimit: 1000,
+    target: 'es2023', chunkSizeWarningLimit: 1000, assetsInlineLimit: 0,
     ...(mode === 'single' && { outDir: 'dist-single', assetsInlineLimit: 1e6, modulePreload: false, rollupOptions: { output: { codeSplitting: false } } }),
   },
   test: { include: ['test/**/*.test.ts'] },
