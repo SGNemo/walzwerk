@@ -1,0 +1,96 @@
+{
+ "juwelen": {
+  "juw-normal-41": {
+   "lm_model": "acestep-5Hz-lm-1.7B-Q8_0.gguf",
+   "synth_model": "acestep-v15-turbo-Q8_0.gguf",
+   "lyrics": "[Instrumental]",
+   "timesignature": "4",
+   "keyscale": "D minor",
+   "inference_steps": 8,
+   "guidance_scale": 1.0,
+   "shift": 3.0,
+   "output_format": "wav16",
+   "seed": 41,
+   "bpm": 92,
+   "duration": 54,
+   "caption": "Instrumental cool sneaky heist jazz groove, plucked upright bass tiptoeing riff, finger snaps, brushed snare, soft muted vibraphone, occasional short muted trumpet dabs, lots of space, quiet steady tension, elegant and slightly cheeky, night in the vault, loopable, no loud parts, no ending, no vocals"
+  },
+  "juw-frei-52": {
+   "lm_model": "acestep-5Hz-lm-1.7B-Q8_0.gguf",
+   "synth_model": "acestep-v15-turbo-Q8_0.gguf",
+   "lyrics": "[Instrumental]",
+   "timesignature": "4",
+   "keyscale": "D minor",
+   "inference_steps": 8,
+   "guidance_scale": 1.0,
+   "shift": 3.0,
+   "output_format": "wav16",
+   "seed": 52,
+   "bpm": 126,
+   "duration": 48,
+   "caption": "Instrumental driving cinematic heist chase groove, pulsing upright bass line, fast hi-hats, tight big band brass stabs, sparkling vibraphone and glass arpeggios, elegant and urgent, constant energy, loopable, no guitars, no ending, no vocals"
+  },
+  "juw-fanfare-62": {
+   "lm_model": "acestep-5Hz-lm-1.7B-Q8_0.gguf",
+   "synth_model": "acestep-v15-turbo-Q8_0.gguf",
+   "lyrics": "[Instrumental]",
+   "timesignature": "4",
+   "keyscale": "D major",
+   "inference_steps": 8,
+   "guidance_scale": 1.0,
+   "shift": 3.0,
+   "output_format": "wav16",
+   "seed": 62,
+   "bpm": 126,
+   "duration": 12,
+   "caption": "Short triumphant big band finale fanfare, bright brass, glittering glockenspiel run, cymbal crash, clear final chord, no vocals"
+  }
+ },
+ "wildwuchs": {
+  "wild-normal-72": {
+   "lm_model": "acestep-5Hz-lm-1.7B-Q8_0.gguf",
+   "synth_model": "acestep-v15-turbo-Q8_0.gguf",
+   "lyrics": "[Instrumental]",
+   "timesignature": "4",
+   "keyscale": "A minor",
+   "inference_steps": 8,
+   "guidance_scale": 1.0,
+   "shift": 3.0,
+   "output_format": "wav16",
+   "seed": 72,
+   "bpm": 108,
+   "duration": 56,
+   "caption": "Instrumental laid-back cheeky cartoon jungle groove, playful marimba riff, wood blocks, congas and bongos, small shakers, round plucked bass, cheeky gaps and pauses, curious and funny, steady level, no pads, loopable, no ending, no vocals"
+  },
+  "wild-frei-82": {
+   "lm_model": "acestep-5Hz-lm-1.7B-Q8_0.gguf",
+   "synth_model": "acestep-v15-turbo-Q8_0.gguf",
+   "lyrics": "[Instrumental]",
+   "timesignature": "4",
+   "keyscale": "A minor",
+   "inference_steps": 8,
+   "guidance_scale": 1.0,
+   "shift": 3.0,
+   "output_format": "wav16",
+   "seed": 82,
+   "bpm": 140,
+   "duration": 48,
+   "caption": "Instrumental completely unleashed jungle party percussion, giant tribal drums, djembe rolls, taiko hits, racing marimba runs, whistles, stomping bass, full energy all the way, joyful cartoon chaos, loopable, no ending, no vocals"
+  },
+  "wild-fanfare-91": {
+   "lm_model": "acestep-5Hz-lm-1.7B-Q8_0.gguf",
+   "synth_model": "acestep-v15-turbo-Q8_0.gguf",
+   "lyrics": "[Instrumental]",
+   "timesignature": "4",
+   "keyscale": "A major",
+   "inference_steps": 8,
+   "guidance_scale": 1.0,
+   "shift": 3.0,
+   "output_format": "wav16",
+   "seed": 91,
+   "bpm": 140,
+   "duration": 12,
+   "caption": "Short triumphant cartoon jungle fanfare, drum roll, wild marimba glissando upward, wood block hits, one huge final hit, big win jingle, no vocals"
+  }
+ }
+}

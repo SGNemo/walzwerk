@@ -121,6 +121,17 @@
    "shift": 3,
    "gerechnet": "PC der Person",
    "prompt": "Premium video slot logo emblem without any letters, hand-painted digital illustration, rich painterly rendering, bold crisp silhouette. A wide forged dark iron shield plate with thick gold trim and rivets, two crossed blacksmith hammers behind it, glowing embers and small flames along the lower edge, the front of the plate is empty and smooth. Dramatic warm ember rim light, key light from the upper left. Plain flat medium grey background, no shadow, margin on all sides, no text."
+  },
+  {
+   "datei": "sym-st-neu-3106",
+   "seed": 3106,
+   "breite": 1024,
+   "hoehe": 1024,
+   "schritte": 8,
+   "shift": 3,
+   "gerechnet": "PC der Person",
+   "prompt": "",
+   "hinweis": "Vom PC-Thread neu formuliert, Wortlaut liegt hier nicht vor"
   }
  ]
 }
