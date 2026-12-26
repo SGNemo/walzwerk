@@ -1,0 +1,104 @@
+/** Numbers and content, taken over unchanged from the prototype. */
+
+export type PaySymbol = 'a' | 'b' | 'c' | 'd' | 'e';
+/** wi = joker, sc = star, st = stone */
+export type SymbolId = PaySymbol | 'wi' | 'sc' | 'st';
+export type FeatureId = 'col4' | 'casc' | 'mult' | 'col5' | 'rage' | 'row4';
+export type RigId = 'stone' | 'wild' | 'gold' | 'stack' | 'star' | 'pay';
+export type FreeModeId = 'keep' | 'sticky';
+
+export interface SymbolLook { name: string; color: string; shape: number }
+export type SymbolLooks = Record<PaySymbol, SymbolLook>;
+
+export interface MachineDef {
+  name: string;
+  /** All amounts and costs of this machine are multiplied by this. */
+  scale: number;
+  free: string;
+  freeSpins: number;
+  mode: FreeModeId;
+  /** First reel (from 0) on which jokers may stick. */
+  stickyFrom: number;
+  /** Reels that receive a star when free spins are bought. */
+  starReels: readonly number[];
+  freeText: string;
+  ui: { grid: string; pan: string; line: string; tint: string };
+  sym: SymbolLooks;
+}
+
+/** Durations in seconds, plus the caps on cascades and multiplier. */
+export const C = {
+  GAP: 0.55, STOP_T: 0.45, CLEAR_T: 0.4, DROP_T: 0.3, RAGE_GAP: 0.2,
+  MAX_STEP: 12, MAX_MULT: 20,
+  /** Permanent win bonus per goal reached. */
+  TROPHY: 1.25,
+} as const;
+
+export const MAX_REELS = 5;
+export const VAL: Record<PaySymbol, number> = { a: 1, b: 2, c: 4, d: 10, e: 30 };
+export const PAY: readonly PaySymbol[] = ['a', 'b', 'c', 'd', 'e'];
+/** Factor by number of reels in a row. */
+export const TIER: Record<number, number> = { 3: 1, 4: 3, 5: 10 };
+
+export const COMMON: Record<'wi' | 'sc' | 'st', { name: string; color: string }> = {
+  wi: { name: 'Joker', color: '#ffffff' },
+  sc: { name: 'Stern', color: '#ffd166' },
+  st: { name: 'Stein', color: '#4d5876' },
+};
+
+export const MACHINES: readonly MachineDef[] = [
+  {
+    name: 'Juwelen', scale: 1, free: 'Raserei', freeSpins: 3, mode: 'keep', stickyFrom: 0, starReels: [1, 2, 3, 4],
+    freeText: 'Drei Sterne geben drei Freispiele, in denen der Multiplikator nicht zurückfällt.',
+    ui: { grid: '#0b1122', pan: '#0a0f1f', line: '35,44,73', tint: '77,226,255' },
+    sym: {
+      a: { name: 'Blau', color: '#6fa8ff', shape: 3 },
+      b: { name: 'Grün', color: '#7be38a', shape: 2 },
+      c: { name: 'Lila', color: '#c79bff', shape: 0 },
+      d: { name: 'Orange', color: '#ff8a4d', shape: 1 },
+      e: { name: 'Gold', color: '#ffd35c', shape: 4 },
+    },
+  },
+  {
+    name: 'Glut', scale: 30, free: 'Klebe-Joker', freeSpins: 3, mode: 'sticky', stickyFrom: 2, starReels: [1, 2, 3, 4],
+    freeText: 'Drei Sterne geben drei Freispiele. In jedem bleibt ein weiterer Joker auf Walze 3 bis 5 kleben.',
+    ui: { grid: '#150d0e', pan: '#140c0d', line: '74,42,34', tint: '255,140,60' },
+    sym: {
+      a: { name: 'Asche', color: '#9aa6c4', shape: 3 },
+      b: { name: 'Funke', color: '#ffb14d', shape: 2 },
+      c: { name: 'Kohle', color: '#ff6a3c', shape: 0 },
+      d: { name: 'Flamme', color: '#ff4d7d', shape: 1 },
+      e: { name: 'Sonne', color: '#fff07a', shape: 4 },
+    },
+  },
+];
+
+/** Cost of the upgrades in FEATURES order, before machine scale. */
+export const COST: readonly number[] = [40, 110, 300, 800, 2200, 6000];
+
+/** Reel strip every reel starts with. */
+export const BASE: readonly SymbolId[] = ['a', 'a', 'a', 'a', 'b', 'b', 'b', 'c', 'c', 'd', 'e', 'st', 'st'];
+
+export const FEATURES: readonly { id: FeatureId; title: string; text: string }[] = [
+  { id: 'col4', title: 'Vierte Walze', text: 'Gewinne über vier Walzen zählen dreifach.' },
+  { id: 'casc', title: 'Kaskaden', text: 'Gewinne platzen, neue Symbole fallen nach und können wieder gewinnen.' },
+  { id: 'mult', title: 'Multiplikator', text: 'Jede Kaskade im selben Dreh erhöht den Multiplikator um eins.' },
+  { id: 'col5', title: 'Fünfte Walze', text: 'Gewinne über fünf Walzen zählen zehnfach.' },
+  { id: 'rage', title: 'Freispiele', text: '' }, // text comes from MachineDef.freeText
+  { id: 'row4', title: 'Vierte Reihe', text: 'Mehr Symbole pro Walze, mehr Wege.' },
+];
+
+export const RIGS: readonly { id: RigId; title: (n: SymbolLooks) => string; text: (n: SymbolLooks) => string }[] = [
+  { id: 'stone', title: () => 'Stein raus', text: () => 'Von zwei Walzen fliegt ein Stein.' },
+  { id: 'wild', title: () => 'Joker rein', text: () => 'Ein Joker kommt auf Walze 2, 3 oder 4.' },
+  { id: 'gold', title: (n) => 'Mehr ' + n.e.name, text: (n) => `Je einmal ${n.e.name} mehr auf den ersten drei Walzen.` },
+  { id: 'stack', title: (n) => n.a.name + ' stapeln', text: (n) => `Je zweimal ${n.a.name} mehr auf den ersten drei Walzen. Trifft öfter.` },
+  { id: 'star', title: () => 'Sterne dazu', text: () => 'Zwei Sterne mehr. Die Freispiele kommen öfter.' },
+  { id: 'pay', title: () => 'Auszahlung hoch', text: () => 'Alle Gewinne zählen ein Viertel mehr.' },
+];
+
+export function machineDef(index: number): MachineDef {
+  const def = MACHINES[index];
+  if (!def) throw new RangeError(`Unknown machine ${index}`);
+  return def;
+}

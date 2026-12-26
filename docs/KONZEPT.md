@@ -9,8 +9,9 @@ Ein Incremental, in dem ein winziger Slot zu einem echten modernen Slot heranwä
 ## Ablauf
 
 1. Ein Spiel ist ein Automat mit einem Geldziel („verdiene X").
-2. Im Hintergrund läuft ein Upgrade-Baum, bezahlt aus der Kasse: Ausbau (vierte Walze, Kaskaden, Multiplikator, fünfte Walze, Freispiele, vierte Reihe) und Rigs, die die Walzen verändern.
-3. Ist das Geldziel erreicht, wird der Baum erweitert. Das nächste Spiel startet mit neuem Automaten, neuen Funktionen und dem größeren Baum.
+2. Im Hintergrund läuft ein Upgrade-Baum, bezahlt aus der Kasse: Ausbau (vierte Walze, Kaskaden, Multiplikator, fünfte Walze, Freispiele, vierte Reihe) und Rigs, die die Walzen verändern. Rigs sind Gabelungen im Baum: eins aus zwei kaufen, das andere ist für diesen Automaten gesperrt.
+3. Ist das Geldziel erreicht, wird der Baum erweitert. Das nächste Spiel startet mit neuem Automaten, neuen Funktionen und dem größeren Baum. Der Ausbau startet dabei pro Automat neu bei 3×3, jedes geschaffte Ziel gibt einen dauerhaften Gewinn-Bonus.
+4. Fertige Automaten laufen im Hintergrund weiter und zahlen ein kleines Einkommen in die Kasse. Kein Offline-Gewinn.
 
 Es gibt keinen Einsatz und keinen Verlust. Glück heißt hier: Chance auf mehr, nie Chance auf Verlust. Auto-Dreh ist Standard, eine Hand reicht.
 
@@ -37,7 +38,7 @@ Alle Regeln sind im Klickdummy gebaut und getestet.
 | Ziel der ersten Stufe, Wachstum pro Stufe | 25, mal 1,7 |
 | Zeit bis zum nächsten Ausbau | 20 bis 60 Sekunden |
 | Zeit bis zum vollen Ausbau | rund 3,5 Minuten |
-| Anteil der Freispiele am Gewinn | 70 bis 85 % |
+| Anteil der Freispiele am Gewinn, voll ausgebaut ohne Rigs | Automat 1: 71 %, Automat 2: 88 % |
 | Freispiele kommen | etwa alle 10 Drehs |
 
 ## Was die Simulation gezeigt hat
@@ -94,11 +95,10 @@ TypeScript, Vite und PixiJS. Die Spiellogik ist ein reines Modul ohne Grafik, da
 
 ## Offene Fragen
 
-1. Bleibt der Baum über alle Spiele gekauft, oder startet jedes Spiel mit leerem, aber größerem Baum?
-2. Sind Rigs Knoten im Baum oder weiter „eins aus drei pro Stufe"?
-3. Laufen fertige Automaten im Hintergrund weiter?
-4. Gibt es einen Bonus für schnelles Erreichen des Ziels (Chance auf mehr, kein Verlust)?
-5. Thema und Name.
+1. Gibt es einen Bonus für schnelles Erreichen des Ziels (Chance auf mehr, kein Verlust)?
+2. Thema und Name.
+3. Welchen Freispiel-Modus bekommt Automat 3?
+4. Wie hoch ist das Einkommen fertiger Automaten?
 
 ## Parkliste
 
