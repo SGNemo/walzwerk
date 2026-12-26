@@ -1,11 +1,8 @@
 import { Texture } from 'pixi.js';
-import { COMMON, PAY, VAL } from '../core/index.ts';
-import type { MachineDef, PaySymbol, SymbolId } from '../core/index.ts';
+import type { SymbolId } from '../core/index.ts';
+import type { Skin } from './skins/skin.ts';
 
 export const FONT = "'Chakra Petch', 'Segoe UI', system-ui, sans-serif";
-
-export const isPay = (id: SymbolId): id is PaySymbol => id in VAL;
-export const lookOf = (def: MachineDef, id: SymbolId) => (isPay(id) ? def.sym[id] : COMMON[id]);
 
 const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 /** Mixes a colour with white (k > 0) or with near black (k < 0). */
@@ -19,7 +16,7 @@ type Point = [number, number];
 const ring = (n: number, r: number, turn = -Math.PI / 2): Point[] =>
   Array.from({ length: n }, (_, i) => [Math.cos(turn + (i * 2 * Math.PI) / n) * r, Math.sin(turn + (i * 2 * Math.PI) / n) * r]);
 
-/** Same families as in the prototype: square, diamond, triangle, circle, pentagon. */
+/** Square, diamond, triangle, circle, pentagon. */
 function corners(shape: number, s: number): Point[] {
   switch (shape) {
     case 0: { const a = s * 0.96, b = s * 0.56; return [[-b, -a], [b, -a], [a, -b], [a, b], [b, a], [-b, a], [-a, b], [-a, -b]]; }
@@ -30,27 +27,28 @@ function corners(shape: number, s: number): Point[] {
   }
 }
 
-/** Outlines of the plant symbols: leaf, drop, berry, blossom, crown. Round shapes, no cut stones. */
-function plant(shape: number, s: number): Path2D {
+export type Plant = 'leaf' | 'drop' | 'berry' | 'blossom' | 'crown';
+/** Outlines of the plant symbols. Round shapes, no cut stones. */
+function outline(shape: Plant, s: number): Path2D {
   const p = new Path2D(), round = (x: number, y: number, r: number) => { p.moveTo(x + r, y); p.arc(x, y, r, 0, 7); };
   switch (shape) {
-    case 5: // leaf, tip to the upper right
+    case 'leaf': // tip to the upper right
       p.moveTo(s * 1.12, -s * 1.12);
       p.bezierCurveTo(s * 1.3, s * 0.35, s * 0.55, s * 1.25, -s * 0.75, s * 0.85);
       p.lineTo(-s * 1.15, s * 1.2);
       p.lineTo(-s * 0.88, s * 0.72);
       p.bezierCurveTo(-s * 1.25, -s * 0.55, -s * 0.35, -s * 1.3, s * 1.12, -s * 1.12);
       break;
-    case 6:
+    case 'drop':
       p.moveTo(0, -s * 1.42);
       p.bezierCurveTo(s * 0.35, -s * 0.75, s * 1.02, -s * 0.25, s * 1.02, s * 0.3);
       p.arc(0, s * 0.3, s * 1.02, 0, Math.PI);
       p.bezierCurveTo(-s * 1.02, -s * 0.25, -s * 0.35, -s * 0.75, 0, -s * 1.42);
       break;
-    case 7:
+    case 'berry':
       round(-s * 0.52, -s * 0.36, s * 0.68); round(s * 0.52, -s * 0.36, s * 0.68); round(0, s * 0.46, s * 0.74);
       break;
-    case 8:
+    case 'blossom':
       for (const [x, y] of ring(6, s * 0.72)) round(x, y, s * 0.52);
       round(0, 0, s * 0.7);
       break;
@@ -62,8 +60,10 @@ function plant(shape: number, s: number): Path2D {
   return p;
 }
 
-function drawPlant(g: CanvasRenderingContext2D, shape: number, color: string, s: number, size: number): void {
-  const p = plant(shape, s), body = g.createRadialGradient(-s * 0.35, -s * 0.5, 0, 0, 0, s * 1.5);
+export function plant(g: CanvasRenderingContext2D, shape: Plant, color: string, size: number): void {
+  g.save();
+  g.lineJoin = 'round';
+  const s = size * 0.307, p = outline(shape, s), body = g.createRadialGradient(-s * 0.35, -s * 0.5, 0, 0, 0, s * 1.5);
   body.addColorStop(0, shade(color, 0.55)); body.addColorStop(0.45, color); body.addColorStop(1, shade(color, -0.6));
   // Bright rim below, body on top, so that overlapping circles leave no lines inside.
   g.shadowColor = shade(color, 0, 0.8);
@@ -78,23 +78,24 @@ function drawPlant(g: CanvasRenderingContext2D, shape: number, color: string, s:
   g.lineWidth = Math.max(1, size * 0.016);
   g.strokeStyle = 'rgba(255,255,255,.4)';
   g.beginPath();
-  if (shape === 5) {
+  if (shape === 'leaf') {
     g.moveTo(-s * 0.95, s * 0.95); g.quadraticCurveTo(-s * 0.1, s * 0.2, s * 0.95, -s * 0.95);
     for (const k of [-0.45, 0.05, 0.5]) { g.moveTo(k * s, -k * s + s * 0.1); g.lineTo(k * s - s * 0.12, -k * s - s * 0.5); g.moveTo(k * s, -k * s + s * 0.1); g.lineTo(k * s + s * 0.5, -k * s + s * 0.2); }
-  } else if (shape === 8) {
+  } else if (shape === 'blossom') {
     for (const [x, y] of ring(6, 1, -Math.PI / 2 + Math.PI / 6)) { g.moveTo(x * s * 0.62, y * s * 0.62); g.lineTo(x * s * 0.95, y * s * 0.95); }
-  } else if (shape === 9) {
+  } else if (shape === 'crown') {
     g.moveTo(-s * 0.98, s * 0.6); g.lineTo(s * 0.98, s * 0.6);
   }
   g.stroke();
   // Gloss from the upper left.
   g.fillStyle = 'rgba(255,255,255,.38)';
   g.beginPath();
-  if (shape === 7) { g.ellipse(-s * 0.72, -s * 0.66, s * 0.2, s * 0.12, -0.7, 0, 7); g.ellipse(s * 0.32, -s * 0.72, s * 0.2, s * 0.12, -0.5, 0, 7); }
-  else if (shape === 6) g.ellipse(-s * 0.5, -s * 0.12, s * 0.15, s * 0.34, 0.5, 0, 7);
-  else if (shape === 9) for (const [x, y] of [[-1.28, -0.75], [0, -1.3], [1.28, -0.75]] as Point[]) { g.moveTo(x * s, y * s); g.arc(x * s, y * s, s * 0.17, 0, 7); }
-  if (shape === 9) g.fillStyle = '#fff6cf';
+  if (shape === 'berry') { g.ellipse(-s * 0.72, -s * 0.66, s * 0.2, s * 0.12, -0.7, 0, 7); g.ellipse(s * 0.32, -s * 0.72, s * 0.2, s * 0.12, -0.5, 0, 7); }
+  else if (shape === 'drop') g.ellipse(-s * 0.5, -s * 0.12, s * 0.15, s * 0.34, 0.5, 0, 7);
+  else if (shape === 'crown') for (const [x, y] of [[-1.28, -0.75], [0, -1.3], [1.28, -0.75]] as Point[]) { g.moveTo(x * s, y * s); g.arc(x * s, y * s, s * 0.17, 0, 7); }
+  if (shape === 'crown') g.fillStyle = '#fff6cf';
   g.fill();
+  g.restore();
 }
 
 function trace(g: CanvasRenderingContext2D, points: Point[], k = 1, dy = 0): void {
@@ -103,100 +104,87 @@ function trace(g: CanvasRenderingContext2D, points: Point[], k = 1, dy = 0): voi
   g.closePath();
 }
 
-/** Draws one symbol around (0, 0) into a square of `size`. */
-export function drawSymbol(g: CanvasRenderingContext2D, def: MachineDef, id: SymbolId, size: number, value?: number): void {
-  const { color } = lookOf(def, id);
+/** Does nothing, so it does not glow. */
+export function stone(g: CanvasRenderingContext2D, color: string, size: number): void {
   g.save();
   g.lineJoin = 'round';
-  if (id === 'st') { // does nothing, so it does not glow
-    const p: Point[] = [[-0.24, 0.02], [-0.17, -0.13], [0.02, -0.18], [0.2, -0.1], [0.25, 0.05], [0.13, 0.17], [-0.12, 0.17]].map(([x, y]) => [x! * size, y! * size]);
-    trace(g, p);
-    g.fillStyle = shade(color, -0.45);
-    g.strokeStyle = shade(color, -0.1);
-    g.lineWidth = size * 0.02;
-    g.fill();
-    g.stroke();
-    g.beginPath();
-    g.moveTo(-size * 0.08, -size * 0.14); g.lineTo(-size * 0.02, size * 0.0); g.lineTo(-size * 0.09, size * 0.1);
-    g.moveTo(-size * 0.02, 0); g.lineTo(size * 0.12, size * 0.04);
-    g.stroke();
-    g.restore();
-    return;
-  }
+  trace(g, ([[-0.24, 0.02], [-0.17, -0.13], [0.02, -0.18], [0.2, -0.1], [0.25, 0.05], [0.13, 0.17], [-0.12, 0.17]] as Point[]).map(([x, y]) => [x * size, y * size]));
+  g.fillStyle = shade(color, -0.45);
+  g.strokeStyle = shade(color, -0.1);
+  g.lineWidth = size * 0.02;
+  g.fill();
+  g.stroke();
+  g.beginPath();
+  g.moveTo(-size * 0.08, -size * 0.14); g.lineTo(-size * 0.02, size * 0.0); g.lineTo(-size * 0.09, size * 0.1);
+  g.moveTo(-size * 0.02, 0); g.lineTo(size * 0.12, size * 0.04);
+  g.stroke();
+  g.restore();
+}
 
-  const s = size * 0.32;
-  const points = id === 'sc'
-    ? ring(10, 1).map(([x, y], i): Point => [x * (i % 2 ? s * 0.62 : s * 1.32), y * (i % 2 ? s * 0.62 : s * 1.32)])
-    : corners(id === 'wi' ? 1 : def.sym[id].shape, s);
-  const ember = def.ui.look === 'ember' && isPay(id);
-
-  if (def.ui.look === 'bloom' && isPay(id)) {
-    drawPlant(g, def.sym[id].shape, color, s * 0.96, size);
-    label(g, def, id, size, value);
-    g.restore();
-    return;
-  }
-
-  // Body with its own light around it.
-  let body: CanvasGradient;
-  if (id === 'wi') {
-    body = g.createLinearGradient(-s, -s, s, s);
-    ['#7df3ff', '#c9a2ff', '#ffffff', '#ff9ad5', '#ffe58a'].forEach((c, i) => body.addColorStop(i / 4, c));
-  } else if (ember) {
-    body = g.createRadialGradient(0, s * 0.25, 0, 0, s * 0.1, s * 1.35);
-    body.addColorStop(0, shade(color, 0.75)); body.addColorStop(0.4, color); body.addColorStop(1, shade(color, -0.62));
-  } else {
-    body = g.createLinearGradient(-s * 0.6, -s * 1.2, s * 0.6, s * 1.2);
-    body.addColorStop(0, shade(color, 0.45)); body.addColorStop(0.5, color); body.addColorStop(1, shade(color, -0.45));
-  }
-  g.shadowColor = shade(color, 0, 0.75);
-  g.shadowBlur = size * 0.13;
+/** Glowing body with an outline and facets that run from the corners to a smaller table in the middle. */
+function facets(g: CanvasRenderingContext2D, points: Point[], colors: string[], size: number, table: number, lift = 0): void {
+  const s = size * 0.32, body = g.createLinearGradient(-s * 0.7, -s * 1.1, s * 0.7, s * 1.1);
+  colors.forEach((c, i) => body.addColorStop(i / (colors.length - 1), c));
+  const main = colors[Math.floor(colors.length / 2)]!;
+  g.save();
+  g.lineJoin = 'round';
+  g.shadowColor = main;
+  g.shadowBlur = size * 0.12;
   trace(g, points);
   g.fillStyle = body;
   g.fill();
   g.shadowBlur = 0;
-
-  // Facets: from the corners to a smaller table in the middle.
-  const table = id === 'sc' ? 0 : 0.6, lift = isPay(id) && def.sym[id].shape === 2 ? s * 0.1 : 0;
   g.lineWidth = Math.max(1, size * 0.012);
   points.forEach((p, i) => {
     const q = points[(i + 1) % points.length]!;
     g.beginPath();
     g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.lineTo(q[0] * table, q[1] * table + lift); g.lineTo(p[0] * table, p[1] * table + lift);
     g.closePath();
-    // Light comes from the upper left.
+    // Light comes from the upper left. Stars alternate instead.
     const light = -(p[0] + q[0]) * 0.5 - (p[1] + q[1]) * 0.8;
-    g.fillStyle = light > 0 ? `rgba(255,255,255,${Math.min(0.42, light / s * 0.24)})` : `rgba(4,6,18,${Math.min(0.42, -light / s * 0.22)})`;
-    if (id === 'sc') g.fillStyle = i % 2 ? 'rgba(90,40,0,.22)' : 'rgba(255,255,255,.28)';
+    g.fillStyle = !table ? (i % 2 ? 'rgba(90,40,0,.22)' : 'rgba(255,255,255,.28)') : light > 0 ? `rgba(255,255,255,${Math.min(0.42, light / s * 0.24)})` : `rgba(4,6,18,${Math.min(0.42, -light / s * 0.22)})`;
     g.fill();
   });
   if (table) {
     trace(g, points, table, lift);
-    g.fillStyle = ember ? shade(color, 0.5, 0.28) : 'rgba(255,255,255,.13)';
+    g.fillStyle = 'rgba(255,255,255,.13)';
     g.fill();
     g.strokeStyle = 'rgba(255,255,255,.35)';
     g.stroke();
   }
   trace(g, points);
-  g.strokeStyle = shade(color, 0.62);
+  g.strokeStyle = 'rgba(255,255,255,.62)';
   g.lineWidth = size * 0.022;
   g.stroke();
-
-  if (isPay(id) || id === 'wi') label(g, def, id, size, value);
   g.restore();
 }
-
-function label(g: CanvasRenderingContext2D, def: MachineDef, id: PaySymbol | 'wi', size: number, value?: number): void {
-  g.font = `700 ${Math.round(size * (id === 'wi' ? 0.33 : 0.28))}px ${FONT}`;
+function label(g: CanvasRenderingContext2D, text: string, size: number, height: number): void {
+  g.save();
+  g.lineJoin = 'round';
+  g.font = `700 ${Math.round(size * height)}px ${FONT}`;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.lineWidth = size * 0.055;
   g.strokeStyle = 'rgba(6,8,22,.82)';
   g.fillStyle = '#ffffff';
-  const text = id === 'wi' ? 'J' : String(value ?? VAL[id]), shape = isPay(id) ? def.sym[id].shape : -1;
-  const y = size * ({ 2: 0.075, 6: 0.09, 9: 0.1 }[shape] ?? 0.012);
-  g.strokeText(text, 0, y);
-  g.fillText(text, 0, y);
+  g.strokeText(text, 0, size * 0.012);
+  g.fillText(text, 0, size * 0.012);
+  g.restore();
+}
+
+/** A cut stone, see corners(). */
+export function cut(g: CanvasRenderingContext2D, shape: number, color: string, size: number, text = ''): void {
+  const s = size * 0.32;
+  facets(g, corners(shape, s), [shade(color, 0.45), color, shade(color, -0.45)], size, 0.6, shape === 2 ? s * 0.1 : 0);
+  if (text) label(g, text, size, 0.42);
+}
+export function star(g: CanvasRenderingContext2D, color: string, size: number): void {
+  const s = size * 0.32;
+  facets(g, ring(10, 1).map(([x, y], i): Point => [x * (i % 2 ? s * 0.62 : s * 1.32), y * (i % 2 ? s * 0.62 : s * 1.32)]), [shade(color, 0.45), color, shade(color, -0.45)], size, 0);
+}
+export function joker(g: CanvasRenderingContext2D, size: number): void {
+  facets(g, corners(1, size * 0.32), ['#7df3ff', '#c9a2ff', '#ffffff', '#ff9ad5', '#ffe58a'], size, 0.6);
+  label(g, 'J', size, 0.33);
 }
 
 function canvas(px: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
@@ -205,24 +193,25 @@ function canvas(px: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   return [c, c.getContext('2d')!];
 }
 
-/** For the panel and the rules. */
-export function symbolIcon(def: MachineDef, id: SymbolId, size: number, value?: number): HTMLCanvasElement {
+/** For cards, lobby and rules. */
+export function symbolIcon(skin: Skin, id: SymbolId, size: number): HTMLCanvasElement {
   const k = Math.min(3, window.devicePixelRatio || 1), [c, g] = canvas(size * k);
   c.style.width = c.style.height = size + 'px';
   c.setAttribute('aria-hidden', 'true');
   g.scale(k, k);
   g.translate(size / 2, size / 2);
-  drawSymbol(g, def, id, size * 1.15, value);
+  skin.draw(g, id, size * 1.15);
   return c;
 }
 
+export const SYMBOLS: readonly SymbolId[] = ['a', 'b', 'c', 'd', 'e', 'wi', 'sc', 'st'];
 export type SymbolTextures = Record<SymbolId, Texture>;
 
-export function symbolTextures(def: MachineDef, size: number, resolution: number, val: Record<PaySymbol, number>): SymbolTextures {
-  return Object.fromEntries(([...PAY, 'wi', 'sc', 'st'] as SymbolId[]).map((id) => {
+export function symbolTextures(skin: Skin, size: number, resolution: number): SymbolTextures {
+  return Object.fromEntries(SYMBOLS.map((id) => {
     const [c, g] = canvas(size * resolution);
     g.translate(c.width / 2, c.height / 2);
-    drawSymbol(g, def, id, c.width, isPay(id) ? val[id] : undefined);
+    skin.draw(g, id, c.width);
     return [id, Texture.from({ resource: c, resolution, autoGenerateMipmaps: false }, true)];
   })) as SymbolTextures;
 }

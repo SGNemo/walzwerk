@@ -25,7 +25,7 @@ export const upgrade = {
   stake: (costs: number[], stakes: readonly number[]): Upgrade => ({ id: 'stake', title: 'Höherer Einsatz', text: (n) => `Einsatz bis ${euro(stakes[n]!)}. Alle Gewinne wachsen mit.`, costs }),
   tempo: (costs: number[]): Upgrade => ({ id: 'tempo', title: 'Tempo', text: (n) => `Alles läuft ${Math.round((TEMPO[n]! / TEMPO[n - 1]! - 1) * 100)}\u00a0% schneller.`, costs }),
   pay: (costs: number[]): Upgrade => ({ id: 'pay', title: 'Auszahlung', text: () => 'Jeder Gewinn zahlt 10\u00a0% vom Grundwert mehr.', costs }),
-  side: (costs: number[], passive: number): Upgrade => ({ id: 'side', title: 'Nebenverdienst', text: () => `${euro(passive * 3600)} mehr pro Stunde, auch wenn das Spiel zu ist. Dazu eine Stunde mehr Obergrenze.`, costs }),
+  side: (costs: number[], passive: number): Upgrade => ({ id: 'side', title: 'Nebenverdienst', text: () => `${euro(passive * 3600)} mehr pro Stunde. Läuft eine Stunde länger ohne dich.`, costs }),
 };
 
 /** Keeps the cells that exist and drops everything else. */

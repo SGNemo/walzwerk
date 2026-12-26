@@ -101,7 +101,7 @@ export const WILDWUCHS: SlotDef<WildwuchsBuild> = {
   symbols: { a: 'Blatt', b: 'Tropfen', c: 'Beere', d: 'Blüte', e: 'Krone', wi: 'Joker', sc: 'Stern', st: 'Stein' },
   goal: 50000000, reward: 60,
   upgrades: [
-    { id: 'reel', title: 'Neue Walze', text: (n) => `Walze ${n + 3} kommt dazu. ${n + 3} in Folge zahlen ${n === 1 ? 'ein Fünftel mehr als' : 'eineinhalbmal so viel wie'} drei.`, costs: [60000, 350000] },
+    { id: 'reel', title: 'Neue Walze', text: (n) => `Walze ${n + 3} kommt dazu. Mehr Wege, und lange Gewinne zahlen mehr.`, costs: [60000, 350000] },
     { id: 'row', title: 'Vierte Reihe', text: () => 'Ein Symbol mehr auf jeder Walze, viel mehr Wege.', costs: [60000] },
     { id: 'growth', title: 'Wuchskraft', text: (n) => `Jedes Nachfallen erhöht den Multiplikator um ${n}, höchstens auf ×${GROWTH_MAX}.`, costs: [35000, 200000, 1500000] },
     upgrade.stake([120000, 1800000], STAKES),
