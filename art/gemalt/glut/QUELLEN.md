@@ -10,8 +10,9 @@ Qwen-Image-2.1 ist wegen seiner reinen Forschungslizenz nicht verwendbar.
 
 - `roh/`: ausgewählte Bilder, unverändert. `fertig/`: freigestellt und eingepasst.
 - `figur-haar` und `figur-jubel-haar`: weiß heißt, dass sich das Haar dort stark bewegen darf.
+- `figur` und `figur-jubel` hat der Thread „Look und Sound“ mit `art/cutout.py` freigestellt, die Flammen am Hammer gehören dazu. Nur in der Kachel ist die Flamme mit `figuren_putzen.py` entfernt.
 - `kachel` ist aus `figur` und `hintergrund-frei` zusammengesetzt, damit in der Lobby dieselbe Person steht.
-- Von Hand nachbearbeitet: Flammenrest über dem Hammer, brennendes Stielende, Öse der Glocke, abgelöste Flamme am Logo, Kantenlicht der Kohle.
+- Von Hand nachbearbeitet: Öse der Glocke, abgelöste Flamme am Logo, Kantenlicht der Kohle.
 - Die Skripte sind die benutzten Arbeitsskripte. Ihre Pfade (`m/`, `mus/`, `cut/`, `roh/`) gelten relativ zu einem Arbeitsordner.
 - Musik: normal 105 bpm, e-Moll. Freispiele 132 bpm, h-Moll. Fanfare G-Dur. Gemessen.
 - Asche (`st`) fehlt noch, die ersten Versuche enthielten Schriftzeichen.
