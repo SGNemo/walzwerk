@@ -299,7 +299,7 @@ export class JuwelenScene implements SlotScene {
   async bigWin(amount: number, bet: number, count: number = TIERS.filter((s) => amount / bet >= s.from).length): Promise<void> {
     const steps = TIERS.slice(0, count); if (!steps.length) return;
     let hurry = false; this.skip = () => { hurry = true; };
-    this.partyOn = true; this.mix.duck(0.2); this.sum.visible = true; this.sum.alpha = 1; this.sum.scale.set(1); this.sum.write(this.money(0)); this.figure?.cheer(60);
+    this.partyOn = true; this.mix.duck(0.2); this.sum.alpha = 1; this.sum.scale.set(1); this.sum.write(this.money(0)); this.figure?.cheer(60);
     await this.clock.wait(0.25);
     let from = 0;
     for (const [i, s] of steps.entries()) {
@@ -308,7 +308,7 @@ export class JuwelenScene implements SlotScene {
       if (this.word.visible) this.breakWord();
       const tex = this.art.words[i]!, { x, y } = this.word, size = this.wordSize; this.word.visible = false;
       this.play((['tier1', 'tier2', 'tier3'] as const)[i]!, { gap: 0 }); this.wordShards[i]!.burst(tex, { x, y, size, cut: 11, gather: true, life: 0.5, power: 2.6 });
-      await this.clock.wait(0.47); this.word.texture = tex; this.word.scale.set(size / tex.width); this.word.visible = true; this.wordShards[i]!.clear(); this.shake = 12 + i * 6; if (!this.calm) this.flash.alpha = 0.35 + i * 0.15; this.spray(x, y, 30 + i * 14, 1.7); this.fountain(8 + i * 7);
+      await this.clock.wait(0.47); this.word.texture = tex; this.word.scale.set(size / tex.width); this.word.visible = this.sum.visible = true; this.wordShards[i]!.clear(); this.shake = 12 + i * 6; if (!this.calm) this.flash.alpha = 0.35 + i * 0.15; this.spray(x, y, 30 + i * 14, 1.7); this.fountain(8 + i * 7);
       const full = size / tex.width; void this.clock.run(0.35, (k) => this.word.scale.set(full * (1 + 0.16 * Math.sin(k * Math.PI)))); void this.clock.run(0.5, (k) => { this.lightUp = Math.max(this.lightUp, (0.14 + i * 0.12) * k); });
       this.rain = 5 + i * 9;
       const base = from; let due = 0, t = 0;
