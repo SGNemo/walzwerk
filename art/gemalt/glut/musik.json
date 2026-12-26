@@ -1,0 +1,47 @@
+{
+ "normal-11": {
+  "lm_model": "acestep-5Hz-lm-1.7B-Q8_0.gguf",
+  "synth_model": "acestep-v15-turbo-Q8_0.gguf",
+  "lyrics": "[Instrumental]",
+  "timesignature": "4",
+  "keyscale": "E minor",
+  "inference_steps": 8,
+  "guidance_scale": 1.0,
+  "shift": 3.0,
+  "output_format": "wav16",
+  "seed": 11,
+  "bpm": 105,
+  "duration": 60,
+  "caption": "Instrumental earthy funk groove for a blacksmith forge casino game, fat round electric bass riff, tight dry drums, rhythmic anvil hits as percussion, short brass stabs, muted wah guitar, warm, steady and loopable, constant energy, no vocals"
+ },
+ "frei-21": {
+  "lm_model": "acestep-5Hz-lm-1.7B-Q8_0.gguf",
+  "synth_model": "acestep-v15-turbo-Q8_0.gguf",
+  "lyrics": "[Instrumental]",
+  "timesignature": "4",
+  "keyscale": "E minor",
+  "inference_steps": 8,
+  "guidance_scale": 1.0,
+  "shift": 3.0,
+  "output_format": "wav16",
+  "seed": 21,
+  "bpm": 130,
+  "duration": 60,
+  "caption": "Instrumental high-energy brass funk rock for a casino bonus round, driving drums, distorted bass riff, big heroic horn section melody, anvil strikes on the backbeat, fast rhythm guitar, fiery, triumphant, constant intensity, loopable, no vocals"
+ },
+ "fanfare-31": {
+  "lm_model": "acestep-5Hz-lm-1.7B-Q8_0.gguf",
+  "synth_model": "acestep-v15-turbo-Q8_0.gguf",
+  "lyrics": "[Instrumental]",
+  "timesignature": "4",
+  "keyscale": "E minor",
+  "inference_steps": 8,
+  "guidance_scale": 1.0,
+  "shift": 3.0,
+  "output_format": "wav16",
+  "seed": 31,
+  "bpm": 130,
+  "duration": 12,
+  "caption": "Short triumphant orchestral brass fanfare, big win jingle, timpani roll, anvil hits, cymbal crash, bright final chord, no vocals"
+ }
+}
