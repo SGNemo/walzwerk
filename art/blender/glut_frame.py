@@ -11,10 +11,10 @@ def cabinet(cols):
     x0, x1, y0, y1 = -SIDE, W + SIDE, -BOTTOM, H + TOP
     w, h = x1 - x0 + .12, y1 - y0 + .12
     camera(max(w, h), ((x0 + x1) / 2, (y0 + y1) / 2, 14))
-    world('#1d0a05', '#ffb070', '#fff0dc', .55, '#ffffff', .12)
+    world('#1d0a05', '#c86a38', '#fff0dc', .5, '#ffffff', .12)
     light((-2, H + 5, 7), 900, '#fff0dc', 4, (W / 2, H / 2, 0)); light((W + 5, H, 4), 420, '#ff9a50', 2, (W / 2, H / 2, 0), 5); light((-5, 0, 4), 260, '#ff6a28', 2, (W / 2, H / 2, 0), 5)
     light((mid0, H + 1, 13), 190, '#ffe2b8', 7, (mid0, H, 0)).visible_glossy = False; light((W / 2, -5, 4), 260, '#ff4a10', 4, (W / 2, 0, 0))
-    red = mat('#8e0a12', rough=.22, coat=1, bump=.03, bump_scale=30); iron = mat('#2b2422', metal=.9, rough=.42, bump=.15, bump_scale=9)
+    red = mat('#a00812', rough=.3, coat=.3, bump=.03, bump_scale=30); iron = mat('#2b2422', metal=.9, rough=.42, bump=.15, bump_scale=9)
     gold = mat('#ffc24a', metal=1, rough=.2); dark = mat('#120807', rough=.3, coat=.6); hot = mat('#ff7a1a', glow='#ff5a08', glow_s=1.3)
     # body with arched top
     sh = H + .5; mid = W / 2; arch = [(x1, y0 + .25), (x1, sh)]

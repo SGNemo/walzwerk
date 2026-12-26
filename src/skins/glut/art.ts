@@ -21,6 +21,8 @@ export interface GlutArt {
   digits: DigitSet;
   back: Texture; backFree: Texture;
   figure: Texture | null; cheer: Texture | null;
+  /** How freely each point of the 17 × 25 net over the figure moves, 0 to 1. */
+  hair: number[]; cheerHair: number[];
 }
 const part = (t: Texture, x: number, y: number, w: number, h: number) => new Texture({ source: t.source, frame: new Rectangle(x, y, w, h) });
 
@@ -35,7 +37,7 @@ export async function loadArt(cols: 3 | 4 | 5 = 5): Promise<GlutArt> {
     symbols: cut(0), fast: cut(1), frame, frameInfo: pack.frames[cols] as Frame, words: { gross, mega, giga, frei },
     coins: Array.from({ length: 8 }, (_, i) => part(coins, i * 96, 0, 96, 96)),
     digits: { tex: Object.fromEntries(chars.map(([ch, [x, w]]) => [ch, part(digits, x!, 0, w!, digits.height)])), width: Object.fromEntries(chars.map(([ch, [, w]]) => [ch, w! / digits.height])), tight: 0.06 },
-    back, backFree, figure, cheer,
+    back, backFree, figure, cheer, hair: pack.hair, cheerHair: pack.cheerHair,
   };
 }
 

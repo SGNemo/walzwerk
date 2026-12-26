@@ -65,6 +65,7 @@ function fresh(free = false): GlutScene {
 }
 function hud(label = 'Einsatz', value = money(BET)): void { $('cash').textContent = money(cash); $('stakeLabel').textContent = label; $('stake').textContent = value; }
 app.renderer.on('resize', (w: number, h: number) => scene?.resize(w, h));
+new ResizeObserver(() => app.resize()).observe(stage);
 app.ticker.add((t) => scene?.tick(t.deltaMS / 1000));
 
 // --- moments ---

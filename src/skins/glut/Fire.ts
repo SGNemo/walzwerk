@@ -20,11 +20,13 @@ void main() {
   float big = fbm(vec2(p.x * 0.55 + 3.0, uTime * 0.35));
   float top = uHeight * (0.45 + big * 1.1);
   float heat = clamp((n * 1.55 + 0.12) - y / max(top, 0.001) , 0.0, 1.0);
-  heat = smoothstep(0.0, 0.62, heat) * smoothstep(0.0, 0.04, uHeight);
+  heat = smoothstep(0.0, 1.25 - 0.65 * uSolid, heat) * smoothstep(0.0, 0.04, uHeight);
   vec3 c = mix(vec3(0.75, 0.05, 0.0), vec3(1.0, 0.36, 0.02), smoothstep(0.1, 0.45, heat));
   c = mix(c, vec3(1.0, 0.78, 0.22), smoothstep(0.45, 0.8, heat));
-  c = mix(c, vec3(1.0, 0.97, 0.75), smoothstep(0.85, 1.0, heat));
+  c = mix(c, vec3(1.0, 0.93, 0.6), smoothstep(0.88, 1.0, heat) * (0.35 + 0.4 * uSolid * n * 1.4));
+  c = mix(c, c * vec3(1.0, 0.72, 0.5), uSolid * smoothstep(0.35, 0.75, big) );
   float a = smoothstep(0.0, 0.35, heat);
+  c *= mix(0.55 + 0.45 * smoothstep(0.0, uHeight * 0.7, y), 1.0, uSolid);
   color = vec4(c * a, a * uSolid);
 }`;
 

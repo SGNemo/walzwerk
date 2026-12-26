@@ -10,6 +10,8 @@ import type { GlutArt, GlutSound } from './art.ts';
 import { Fire } from './Fire.ts';
 import { Reel } from './Reel.ts';
 
+/** Net over the figure that bends her. */
+const NX = 17, NY = 25;
 const EMBER = [0xff5a10, 0xff8a1e, 0xffb93a, 0xffe08a];
 const LINE = [0xffd04a, 0xff7a2e, 0xffa53a, 0xff4d3a, 0xffe9a0, 0xff9a6a];
 const pick = <T>(a: readonly T[]): T => a[Math.floor(Math.random() * a.length)]!;
@@ -48,7 +50,8 @@ export class GlutScene {
   private readonly display: Digits; private readonly label: Text;
   private readonly sparks = new Particles(150, true);
   private readonly coins = new Particles(90);
-  private readonly party = new Container();
+  /** Behind and in front of figure and machine. */
+  private readonly party = new Container(); private readonly front = new Container();
   private readonly dark = new Sprite(light.shade); private readonly rays = new Sprite(light.rays); private readonly rays2 = new Sprite(light.rays);
   private readonly word = new Sprite(); private readonly sum: Digits; private readonly bigGlow = new Sprite(light.glow);
   private readonly wipeFire = new Fire(1, 2.4);
@@ -58,7 +61,7 @@ export class GlutScene {
   /** Window with the reels, in pixels of the scene. */
   private box = { x: 0, y: 0, w: 1, h: 1, cw: 1, ch: 1 };
   private shake = 0; private heat = 0.25; private wantHeat = 0.25; private free = 0; private bulbMode: 'idle' | 'run' | 'win' = 'idle';
-  private emberDue = 0; private rain = 0; private figureBase = { x: 0, y: 0, s: 1 }; private hop = 0; private cheering = 0; private skip: (() => void) | null = null;
+  private emberDue = 0; private rain = 0; private figureBase = { x: 0, y: 0, s: 1 }; private hop = 0; private cheering = 0; private wasCheering = false; private pop = 0; private tall = false; private skip: (() => void) | null = null;
 
   sticky: Cell[] = [];
   private pulsing: { sprite: Sprite; s: number; sy: number }[] = [];
@@ -70,8 +73,8 @@ export class GlutScene {
     this.label = new Text({ text: '', style: { fontFamily: "'Barlow Condensed', sans-serif", fontWeight: '600', fontSize: 20, fill: '#ffcf8a', letterSpacing: 0.5 } });
     for (const s of [this.back, this.backFree, this.backGlow, this.dark, this.rays, this.rays2, this.word, this.bigGlow, this.label]) s.anchor.set(0.5);
     this.backGlow.blendMode = 'add'; this.backGlow.tint = 0xff5a14; this.wall.mesh.blendMode = 'add';
-    if (art.figure) { this.body = this.figure.addChild(new MeshPlane({ texture: art.figure, verticesX: 9, verticesY: 15 })); }
-    if (art.cheer) { this.cheer = this.figure.addChild(new MeshPlane({ texture: art.cheer, verticesX: 9, verticesY: 15 })); this.cheer.visible = false; }
+    if (art.figure) { this.body = this.figure.addChild(new MeshPlane({ texture: art.figure, verticesX: NX, verticesY: NY })); }
+    if (art.cheer) { this.cheer = this.figure.addChild(new MeshPlane({ texture: art.cheer, verticesX: NX, verticesY: NY })); this.cheer.visible = false; }
 
     grid.forEach((ids) => {
       const plate = this.plates.addChild(new Sprite(light.glow)); plate.anchor.set(0.5); plate.alpha = 0; plate.tint = 0xff5a10;
@@ -86,9 +89,9 @@ export class GlutScene {
     this.machine.addChild(this.drumMask, this.drums, this.frame, chain, this.label, this.display);
     this.rays.blendMode = this.rays2.blendMode = this.bigGlow.blendMode = this.flash.blendMode = 'add';
     this.rays.tint = 0xff4a0e; this.rays2.tint = 0xff8a24; this.bigGlow.tint = 0xb02408;
-    this.party.addChild(this.dark, this.rays, this.rays2, this.bigGlow);
-    this.party.visible = false; this.word.visible = this.sum.visible = false;
-    this.root.addChild(this.back, this.backFree, this.backGlow, this.wall.mesh, this.haze.root, this.figure, this.machine, this.party, this.coins.root, this.word, this.sum, this.sparks.root, this.wipeFire.mesh, this.flash);
+    this.party.addChild(this.dark, this.rays); this.front.addChild(this.rays2, this.bigGlow); this.front.visible = false;
+    this.partying(false); this.word.visible = this.sum.visible = false;
+    this.root.addChild(this.back, this.backFree, this.backGlow, this.wall.mesh, this.party, this.haze.root, this.figure, this.machine, this.front, this.coins.root, this.word, this.sum, this.sparks.root, this.wipeFire.mesh, this.flash);
     this.wipeFire.height = 0; this.wall.height = 0.3;
     this.setDisplay('Viel Glück', null);
   }
@@ -99,8 +102,8 @@ export class GlutScene {
 
   resize(w: number, h: number): void {
     this.w = w; this.h = h;
-    const f = this.art.frameInfo, tall = w / h < 0.95, hasFigure = !!this.body;
-    for (const s of [this.back, this.backFree]) { s.scale.set(Math.max(w / s.texture.width, h / s.texture.height) * 1.06); s.position.set(w / 2, h / 2); }
+    const f = this.art.frameInfo, tall = (this.tall = w / h < 0.95), hasFigure = !!this.body;
+    for (const s of [this.back, this.backFree]) { s.scale.set(Math.max(w / s.texture.width, h / s.texture.height) * 1.1); s.position.set(w / 2, h / 2); }
     this.unit = Math.min((w - (tall ? 4 : 32)) / f.w, (h - 8) / f.h, 150);
     const mw = f.w * this.unit, mh = f.h * this.unit;
     // Tall: she looks over the machine. Wide: she stands beside it.
@@ -123,10 +126,10 @@ export class GlutScene {
     const [dx, dy, dw, dh] = f.display as [number, number, number, number];
     this.display.position.set(dx * cw, dy * cw); this.display.size = dh * cw * 0.86; this.display.room = dw * cw * 0.94;
     this.label.position.set(dx * cw, dy * cw); this.label.style.fontSize = dh * cw * 0.5;
-    this.wall.place(0, h * 0.25, w, h * 0.75);
-    this.wipeFire.place(0, 0, w, h);
+    this.wall.place(-24, h * 0.25, w + 48, h * 0.75 + 24);
+    this.wipeFire.place(-24, -24, w + 48, h + 48);
     this.backGlow.position.set(w / 2, h); this.backGlow.scale.set((Math.max(w, h) * 1.7) / 128);
-    this.flash.clear().rect(0, 0, w, h).fill(0xffd9a0); this.flash.alpha = 0;
+    this.flash.clear().rect(-30, -30, w + 60, h + 60).fill(0xff9238); this.flash.alpha = 0;
     const cx = tall ? w / 2 : this.box.x + bw / 2, cy = this.box.y + bh * 0.42;
     this.dark.position.set(w / 2, h / 2); this.dark.width = w * 1.6; this.dark.height = h * 1.6;
     for (const s of [this.rays, this.rays2, this.bigGlow]) s.position.set(cx, cy);
@@ -151,9 +154,9 @@ export class GlutScene {
     this.clock.tick(dt);
     const t = this.clock.now, { w, h } = this;
     this.heat += (this.wantHeat - this.heat) * Math.min(1, dt * 2.5);
-    this.wall.height = 0.16 + this.heat * 0.75; this.wall.mesh.alpha = 0.35 + this.heat * 0.5; this.wall.tick(dt * (0.7 + this.heat * 0.6)); this.wipeFire.tick(dt);
+    this.wall.height = 0.06 + this.heat * 0.5; this.wall.mesh.alpha = (0.25 + this.heat * 0.4) * (this.dimmed ? 0.3 : 1); this.wall.tick(dt * (0.7 + this.heat * 0.6)); this.wipeFire.tick(dt);
     const flicker = 0.85 + 0.1 * Math.sin(t * 7.3) * Math.sin(t * 3.1) + 0.05 * Math.sin(t * 17);
-    this.backGlow.alpha = (0.22 + this.heat * 0.4) * flicker;
+    this.backGlow.alpha = (0.08 + this.heat * 0.28) * flicker;
     this.backFree.alpha = this.free;
     const drift = this.calm ? 0 : 1;
     for (const s of [this.back, this.backFree]) s.position.set(w / 2 + Math.sin(t * 0.13) * w * 0.012 * drift, h / 2 + Math.sin(t * 0.17 + 1) * h * 0.01 * drift);
@@ -172,7 +175,7 @@ export class GlutScene {
       b.alpha += (a - b.alpha) * Math.min(1, dt * 16);
     });
     this.shake *= Math.exp(-dt * 6);
-    const j = this.calm ? 0 : this.shake;
+    const j = this.calm ? 0 : Math.min(this.shake, w * 0.022);
     this.root.position.set(Math.sin(t * 71) * j, Math.cos(t * 57) * j);
     if (this.flash.alpha > 0) this.flash.alpha = Math.max(0, this.flash.alpha - dt * 2.4);
     if (this.party.visible) {
@@ -185,19 +188,23 @@ export class GlutScene {
   }
   private moveFigure(t: number, dt: number): void {
     if (!this.body) return;
-    this.hop = Math.max(0, this.hop - dt * 1.6); this.cheering = Math.max(0, this.cheering - dt);
+    this.hop = Math.max(0, this.hop - dt * 1.6); const was = this.cheering > 0; this.cheering = Math.max(0, this.cheering - dt); if (was !== this.wasCheering) { this.wasCheering = was; this.pop = 1; } this.pop = Math.max(0, this.pop - dt * 3.2);
     const cheer = this.cheering > 0 && this.cheer ? this.cheer : null;
     this.body.visible = !cheer; if (this.cheer) this.cheer.visible = !!cheer;
-    const m = cheer ?? this.body, g = m.geometry, p = g.positions, nx = 9, ny = 15, tw = m.texture.width, th = m.texture.height, k = this.calm ? 0 : 1;
+    const m = cheer ?? this.body, g = m.geometry, p = g.positions, nx = NX, ny = NY, hair = cheer ? this.art.cheerHair : this.art.hair, tw = m.texture.width, th = m.texture.height, k = this.calm ? 0 : 1;
     // Breathing lifts the chest, the hair at the top sways later and wider than the rest.
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-      const u = i / (nx - 1), v = j / (ny - 1), up = (1 - v) ** 1.6, breath = Math.sin(t * 1.55);
-      p[(j * nx + i) * 2] = u * tw + k * tw * (0.014 * up * Math.sin(t * 0.9) + 0.007 * up * Math.sin(t * 2.1 + v * 7 + u * 3) + (u - 0.5) * 0.011 * breath * Math.exp(-(((v - 0.55) / 0.22) ** 2)));
-      p[(j * nx + i) * 2 + 1] = v * th - k * th * 0.0065 * breath * (1 - v);
+      const u = i / (nx - 1), v = j / (ny - 1), up = (1 - v) ** 1.5, breath = Math.sin(t * 1.55), h = hair[j * nx + i] ?? 0;
+      const lean = 0.012 * up * Math.sin(t * 0.9), chest = (u - 0.5) * 0.011 * breath * Math.exp(-(((v - 0.42) / 0.16) ** 2));
+      const wind = h * (0.02 * Math.sin(t * 2.3 - u * 7 + v * 4) + 0.011 * Math.sin(t * 4.1 - u * 12));
+      p[(j * nx + i) * 2] = u * tw + k * tw * (lean + chest + wind);
+      p[(j * nx + i) * 2 + 1] = v * th + k * tw * h * 0.02 * Math.sin(t * 2.7 - u * 9 + v * 3) - k * th * 0.0065 * breath * (1 - v);
     }
     g.getBuffer('aPosition').update();
-    const b = this.figureBase, hop = Math.sin(Math.min(1, this.hop) * Math.PI) * 0.035 * k, s = (b.s * this.body.texture.height) / th * (cheer ? 1.03 : 1);
-    m.scale.set(s * (1 - hop * 0.4), s * (1 + hop)); m.position.set(b.x - (tw * m.scale.x) / 2, b.y - th * m.scale.y);
+    const b = this.figureBase, hop = Math.sin(Math.min(1, this.hop) * Math.PI) * 0.035 * k, s = (b.s * this.body.texture.height) / th * (cheer && !this.tall ? 1.06 : 1) * (1 + 0.07 * Math.sin(this.pop * Math.PI) * k), low = cheer && this.tall ? th * s * 0.13 : 0;
+    m.scale.set(s * (1 - hop * 0.4), s * (1 + hop)); m.position.set(b.x - (tw * m.scale.x) / 2, b.y - low - th * m.scale.y);
+    // The hammer burns.
+    if (Math.random() < dt * 34) { const [hu, hv] = cheer ? [0.45, 0.07] : [0.17, 0.19]; this.sparks.add({ tex: light.glow, x: m.x + (hu + between(-0.08, 0.08)) * tw * m.scale.x, y: m.y + (hv + between(-0.03, 0.01)) * th * m.scale.y, vx: between(-10, 10), vy: -between(30, 90), life: between(0.3, 0.75), size: between(10, 30) * (this.unit / 65), end: 3, tint: pick(EMBER), alpha: 0.5, sway: 14 }); }
   }
 
   // --- reels ---
@@ -262,7 +269,7 @@ export class GlutScene {
     if (!wins.length) return;
     const lit = new Map<string, Cell>(); for (const w of wins) for (const x of w.cells) lit.set(`${x.c},${x.r}`, x);
     this.reels.forEach((reel, c) => { for (let r = 0; r < 3; r++) reel.face(r).tint = lit.has(`${c},${r}`) ? 0xffffff : 0x6a4a44; });
-    for (const x of lit.values()) { this.glow(x, 0xff7a1e).alpha = 0.55; const s = this.reels[x.c]!.face(x.r); this.pulsing.push({ sprite: s, s: s.scale.x, sy: s.scale.y }); const p = this.at(x); this.burst(p.x, p.y, 5, 0.6); }
+    for (const x of lit.values()) { this.glow(x, 0xff7a1e).alpha = 0.32; const s = this.reels[x.c]!.face(x.r); this.pulsing.push({ sprite: s, s: s.scale.x, sy: s.scale.y }); const p = this.at(x); this.burst(p.x, p.y, 5, 0.6); }
     const size = amount / bet;
     this.bulbMode = 'win'; this.hop = 1; this.wantHeat = Math.max(this.wantHeat, Math.min(0.9, 0.35 + size * 0.03));
     this.play(size < 2 ? 'win1' : size < 6 ? 'win2' : 'win3');
@@ -312,7 +319,7 @@ export class GlutScene {
   async bigWin(amount: number, bet: number): Promise<void> {
     const steps = TIERS.filter((s) => amount / bet >= s.from);
     if (!steps.length) return;
-    this.party.visible = true; this.display.visible = false; this.mix.duck(0.22); this.bulbMode = 'win'; this.word.visible = this.sum.visible = true;
+    this.partying(true); this.mix.duck(0.22); this.bulbMode = 'win'; this.word.visible = this.sum.visible = true;
     void this.clock.run(0.3, (x) => { this.dark.alpha = x * 0.92; this.rays.alpha = x * 0.55; this.rays2.alpha = x * 0.35; });
     let from = 0, hurry = false; this.skip = () => { hurry = true; };
     for (const [i, s] of steps.entries()) {
@@ -334,9 +341,14 @@ export class GlutScene {
     this.rain *= 0.4; this.skip = null;
     await this.clock.wait(1.5);
     this.rain = 0;
-    await this.clock.run(0.4, (x) => { this.party.alpha = 1 - x; this.word.alpha = 1 - x; this.sum.alpha = 1 - x; });
-    this.party.visible = this.word.visible = this.sum.visible = false; this.party.alpha = this.sum.alpha = 1; this.cheering = 0; this.mix.duck(1); this.clearHeat();
+    await this.clock.run(0.4, (x) => { this.party.alpha = this.front.alpha = 1 - x; this.word.alpha = 1 - x; this.sum.alpha = 1 - x; });
+    this.partying(false); this.word.visible = this.sum.visible = false; this.party.alpha = this.front.alpha = this.sum.alpha = 1; this.cheering = 0; this.mix.duck(1); this.clearHeat();
   }
+  private partying(on: boolean): void {
+    this.party.visible = this.front.visible = on; this.display.alpha = this.label.alpha = on ? 0 : 1;
+    this.machine.tint = on ? 0x6a4038 : 0xffffff; this.dimmed = on;
+  }
+  private dimmed = false;
   private clearHeat(): void { this.wantHeat = this.free ? 0.6 : 0.25; this.bulbMode = 'idle'; }
   /** Ends the counting early. Returns false if nothing is counting. */
   hurry(): boolean { if (!this.skip) return false; this.skip(); return true; }
@@ -358,15 +370,15 @@ export class GlutScene {
   }
   /** Dims the stage for a screen in front of it. */
   async curtain(on: boolean): Promise<void> {
-    this.party.visible = true; this.rays.scale.set(Math.max(this.w, this.h) / 600); this.rays2.scale.set(Math.max(this.w, this.h) / 700); this.bigGlow.scale.set((this.unit * 6) / 128);
+    this.partying(true); this.rays.scale.set(Math.max(this.w, this.h) / 600); this.rays2.scale.set(Math.max(this.w, this.h) / 700); this.bigGlow.scale.set((this.unit * 6) / 128);
     await this.clock.run(0.35, (x) => { const a = on ? x : 1 - x; this.dark.alpha = a * 0.9; this.rays.alpha = a * 0.45; this.rays2.alpha = a * 0.3; this.bigGlow.visible = on; });
-    this.bigGlow.visible = true; if (!on) this.party.visible = false;
+    this.bigGlow.visible = true; if (!on) this.partying(false);
   }
   /** A wall of fire covers everything, and behind it the scene changes. */
   async change(toFree: boolean, behind: () => void): Promise<void> {
     this.play('wipe');
     await this.clock.run(0.75, (x) => { this.wipeFire.height = x * 3.4; }, ease.in);
-    this.free = toFree ? 1 : 0; this.party.visible = false; this.clearWins(); this.wantHeat = toFree ? 0.6 : 0.25; this.heat = this.wantHeat;
+    this.free = toFree ? 1 : 0; this.partying(false); this.clearWins(); this.wantHeat = toFree ? 0.6 : 0.25; this.heat = this.wantHeat;
     this.frame.tint = toFree ? 0xffd9c0 : 0xffffff; this.sticky = []; this.carried = 0; this.placeStuck(); this.setDisplay(toFree ? 'Freispiele' : 'Viel Glück', null);
     behind();
     this.mix.duck(1);

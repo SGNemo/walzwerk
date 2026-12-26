@@ -1,6 +1,6 @@
 """Collects the pictures of Glut into the game: python pack_glut.py. A painted file in $PAINTED replaces the rendered one."""
 import json, os
-from PIL import Image, ImageFilter, ImageDraw
+from PIL import Image, ImageFilter
 import numpy as np
 RAW = os.environ.get('RAW', '/tmp/walzwerk-raw') + '/glut'
 PAINTED = os.environ.get('PAINTED', '/mnt/project-files/look/glut')
@@ -48,9 +48,13 @@ strip, digits = Image.new('RGBA', (sum(i.width + 4 for i in ims), h)), {}
 for c, i in zip(chars, ims): strip.paste(i, (x, 0)); digits[c] = [x, i.width]; x += i.width + 4
 save(strip, 'digits')
 
-for n, w in (('figur', 900), ('figur-jubel', 900), ('logo', 700)):
+hair = {}
+for n, w in (('figur', 900), ('figur-jubel', 900)):
     im = painted(n)
-    if im: im = im.crop(im.getchannel('A').point(lambda v: 255 if v > 12 else 0).getbbox()); im.thumbnail((w, 1400), Image.LANCZOS); save(im, n)
+    if not im: continue
+    box = im.getchannel('A').point(lambda v: 255 if v > 12 else 0).getbbox(); mask = painted(n + '-haar')
+    if mask: hair[n] = [round(v / 255, 2) for v in np.asarray(mask.convert('RGB').convert('L').resize(im.size).crop(box).filter(ImageFilter.GaussianBlur(24)).resize((17, 25), Image.BOX)).ravel().tolist()]
+    im = im.crop(box); im.thumbnail((w, 1400), Image.LANCZOS); save(im, n)
 for n in ('hintergrund', 'hintergrund-frei'):
     im = painted(n)
     if not im:  # quiet stand-in until the painting is there
@@ -58,5 +62,5 @@ for n in ('hintergrund', 'hintergrund-frei'):
         for k, (lo, hi) in enumerate(((22, 255), (8, 120 if hot else 84), (8, 20))): g[..., k] = lo + (hi - lo) * d * (.95 if hot else .55)
         im = Image.fromarray(g.astype('uint8')).resize((1024, 1024), Image.BICUBIC)
     im = im.convert('RGB'); im.thumbnail((1536, 1536), Image.LANCZOS); save(im, n, 80)
-json.dump(dict(cell=CELL, ids=ids, digits=digits, frames=frames, figure=os.path.exists(f'{OUT}/figur.webp'), cheer=os.path.exists(f'{OUT}/figur-jubel.webp')), open(f'{OUT}/pack.json', 'w'), indent=1)
+json.dump(dict(cell=CELL, ids=ids, digits=digits, frames=frames, figure=os.path.exists(f'{OUT}/figur.webp'), hair=hair.get('figur', []), cheerHair=hair.get('figur-jubel', []), cheer=os.path.exists(f'{OUT}/figur-jubel.webp')), open(f'{OUT}/pack.json', 'w'), separators=(',', ':'))
 print('gemalt:', ', '.join(used) or 'noch nichts'); print({f: os.path.getsize(f'{OUT}/{f}') // 1024 for f in sorted(os.listdir(OUT))})

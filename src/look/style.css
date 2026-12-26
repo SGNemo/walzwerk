@@ -26,10 +26,12 @@ footer { background: linear-gradient(#2a0f0a, #160706); border-top: 2px solid #8
 #screen img { width: min(86vw, 560px); }
 #screen .big { font: 400 clamp(76px, 17vh, 140px)/1 'Alfa Slab One', serif; color: #ffe08a; text-shadow: 0 3px 0 #a83a08, 0 6px 0 #5a1206, 0 0 44px #ff7a1e; margin: 0; }
 #screen .sum { font-size: clamp(48px, 13vw, 96px); font-variant-numeric: tabular-nums; }
-#screen p { margin: 0; font-size: 21px; max-width: 24em; text-shadow: 0 1px 6px #000; }
+#screen p { margin: 0; text-wrap: balance; font-size: 21px; max-width: 24em; text-shadow: 0 1px 6px #000; }
 #screen .go { margin-top: 10px; min-height: 60px; padding: 6px 30px; font: 400 21px/1 'Alfa Slab One', serif; color: #fff3d6; border-radius: 16px; border: 3px solid #ffc64a; background: linear-gradient(#f2302a, #9c0d10); box-shadow: 0 5px 0 #4d0506, 0 0 34px #ff5a1499, inset 0 2px 0 #ff9a80; animation: call 1.3s ease-in-out infinite; }
 #screen .go:active { translate: 0 4px; box-shadow: 0 1px 0 #4d0506; }
 @keyframes rise { from { opacity: 0; scale: .8; } }
 @keyframes call { 50% { scale: 1.045; } }
 @media (prefers-reduced-motion: reduce) { #screen, #screen .go { animation: none; } }
 @media (max-height: 520px) { #spin { width: 60px; height: 60px; margin-top: -12px; } #screen { gap: 4px; } #screen img { width: 300px; } #screen .big { font-size: 56px; } }
+/* On a phone the screens leave her face free. */
+@media (orientation: portrait) { #screen { align-content: end; padding-bottom: 12%; } }
