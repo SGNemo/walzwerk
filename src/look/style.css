@@ -32,6 +32,6 @@ footer { background: linear-gradient(#2a0f0a, #160706); border-top: 2px solid #8
 @keyframes rise { from { opacity: 0; scale: .8; } }
 @keyframes call { 50% { scale: 1.045; } }
 @media (prefers-reduced-motion: reduce) { #screen, #screen .go { animation: none; } }
-@media (max-height: 520px) { #spin { width: 60px; height: 60px; margin-top: -12px; } #screen { gap: 4px; } #screen img { width: 300px; } #screen .big { font-size: 56px; } }
+@media (max-height: 520px) { #spin { width: 60px; height: 60px; margin-top: -12px; } #screen { gap: 4px; padding: 6px; } #screen img { width: 270px; } #screen .big { font-size: 50px; } #screen .sum { font-size: 44px; } #screen p { font-size: 18px; } #screen .go { margin-top: 6px; min-height: 50px; } }
 /* On a phone the screens leave her face free. */
 @media (orientation: portrait) { #screen { align-content: end; padding-bottom: 12%; } }

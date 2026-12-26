@@ -141,6 +141,8 @@ export class GlutScene {
     }
     this.placeStuck();
   }
+  /** Middle of the reels from the left, so screens can stand over them and not over her. */
+  get middle(): number { return this.box.x + this.box.w / 2; }
   private get wordHeight(): number { const t = this.word.texture; return Math.min(this.w * 0.92, this.box.w * 1.15, 760) * (t.height / t.width || 0.4); }
   private wordScale(): number { return Math.min(this.w * 0.92, this.box.w * 1.15, 760) / this.word.texture.width; }
   private at(x: Cell): { x: number; y: number } { return { x: this.box.x + (x.c + 0.5) * this.box.cw, y: this.box.y + this.local(x).y }; }

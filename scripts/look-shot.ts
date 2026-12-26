@@ -1,13 +1,13 @@
-// Pictures of the look preview into shots/look/: node scripts/look-shot.ts handy|desktop [scale] [moment:seconds ...]
+// Pictures of the look preview into shots/look/: node scripts/look-shot.ts handy|quer|desktop [scale] [moment:seconds ...]
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { preview } from 'vite';
 
 const [size = 'handy', scale = '1', ...picks] = process.argv.slice(2);
-const [width, height] = size === 'handy' ? [390, 844] : [1280, 800];
+const [width, height] = size === 'handy' ? [390, 844] : size === 'quer' ? [844, 390] : [1280, 800];
 const LIST = picks.length ? picks : ['dreh:0.4', 'klein:2.4', 'gross:4.6', 'mega:7', 'giga:12', 'spannung:3.6', 'start:1', 'frei:5.5', 'frei:12', 'summe:3'];
 await mkdir('shots/look', { recursive: true });
-const server = await preview({ configFile: 'vite.look.config.mts', preview: { host: '127.0.0.1', port: size === 'handy' ? 4181 : 4182 } });
+const server = await preview({ configFile: 'vite.look.config.mts', preview: { host: '127.0.0.1', port: size === 'handy' ? 4181 : size === 'quer' ? 4183 : 4182 } });
 const browser = await chromium.launch(), errors: string[] = [];
 try {
   await Promise.all([0, 1].map(async (half) => {

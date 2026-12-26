@@ -55,7 +55,7 @@ function fresh(free = false): GlutScene {
   scene = new GlutScene(art, mixer, { money }, last);
   scene.calm = still.matches;
   app.stage.addChild(scene.root);
-  scene.resize(app.screen.width, app.screen.height);
+  fit(app.screen.width, app.screen.height);
   scene.enter(free);
   inFree = free; busy = false;
   $('screen').hidden = true;
@@ -64,7 +64,8 @@ function fresh(free = false): GlutScene {
   return scene;
 }
 function hud(label = 'Einsatz', value = money(BET)): void { $('cash').textContent = money(cash); $('stakeLabel').textContent = label; $('stake').textContent = value; }
-app.renderer.on('resize', (w: number, h: number) => scene?.resize(w, h));
+function fit(w: number, h: number): void { scene.resize(w, h); $('screen').style.left = `${Math.max(0, 2 * scene.middle - w)}px`; }
+app.renderer.on('resize', (w: number, h: number) => { if (scene) fit(w, h); });
 new ResizeObserver(() => app.resize()).observe(stage);
 app.ticker.add((t) => scene?.tick(t.deltaMS / 1000));
 
