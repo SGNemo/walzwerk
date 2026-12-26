@@ -50,5 +50,7 @@ Effekte je Slot: Dreh, Walze stoppt (bei Juwelen: Stein landet), Gewinn klein, G
 - Im Spiel: `index.ts` meldet den Look an, `style.css` kleidet die Seite drumherum ein. Reihen, die sich vor oder nach den Freispielen ändern, wechseln unsichtbar hinter den Blättern.
 - Bühne in `src/skins/wildwuchs/`: `Board` (Symbole fallen, platzen), `Frame` (wuchernder Rahmen), `Chameleon` (Figur), `Shout` (Comic-Rufe), `WildwuchsScene` (alles zusammen).
 - Die Unterkante der Walzen bleibt fest, Reihen kommen oben dazu. Ab der Höhe, die am Handy fehlt, werden die Felder flacher.
+- `art/pack_wildwuchs.py` schneidet die gemalten Symbole entlang der schwarzen Kontur aus und packt sie samt Hintergründen und Lobby-Bild. Kästen und Bodenschatten fallen dabei weg.
 - `art/cut_wildwuchs.py` zerlegt das gemalte Chamäleon in Körper und zwei Arme und entfernt den Schatten. Pupillen, offenes Maul und Zunge zeichnet das Spiel.
-- Noch Platzhalter aus `paint.ts`: Symbole, Hintergründe, Rahmen. Musik fehlt noch.
+- Rahmen, Blätter und Rufe zeichnet `paint.ts`. Musik fehlt noch.
+- Für neue Bildaufträge das Wort „slot“ weglassen, sonst malt das Modell einen Kasten um das Motiv.

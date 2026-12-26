@@ -1,5 +1,5 @@
 /* The page around the reels while Glut is on stage. */
-[data-slot='glut'] {
+:root[data-slot='glut'] {
   --back: #120605; --panel: #2a100b; --line: #6b2a1a; --ink: #fff0dc; --dim: #dcaa8c; --gold: #ffd98a;
   font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 17px;
 }

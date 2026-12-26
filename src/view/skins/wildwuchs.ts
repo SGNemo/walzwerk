@@ -1,3 +1,6 @@
+import tile from '../../skins/wildwuchs/img/kachel.webp?url';
+import pack from '../../skins/wildwuchs/img/pack.json';
+import sheet from '../../skins/wildwuchs/img/symbols.webp?url';
 import type { WildwuchsSlot } from '../../core/index.ts';
 import { joker, plant, star, stone } from '../symbols.ts';
 import type { Skin } from './skin.ts';
@@ -8,6 +11,8 @@ const SHAPE = { a: 'leaf', b: 'drop', c: 'berry', d: 'blossom', e: 'crown' } as 
 export const wildwuchs: Skin = {
   colors: { tint: '104,240,130', hot: '255,104,170', line: '34,78,54', back: '#04100a', grid: '#08160f', panel: '#0a1a11' },
   symbols,
+  sheet: { url: sheet, cell: pack.cell, ids: pack.ids },
+  tile,
   draw(g, id, size) {
     if (id === 'wi') joker(g, size); else if (id === 'sc') star(g, symbols.sc, size); else if (id === 'st') stone(g, symbols.st, size);
     else plant(g, SHAPE[id], symbols[id], size);

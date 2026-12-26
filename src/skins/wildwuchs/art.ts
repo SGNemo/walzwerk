@@ -1,11 +1,11 @@
 import '@fontsource/luckiest-guy/latin-400.css';
-import { Assets } from 'pixi.js';
-import type { Texture } from 'pixi.js';
+import { Assets, Rectangle, Texture } from 'pixi.js';
 import type { SymbolId } from '../../core/index.ts';
 import type { SoundSet } from '../kit/Mixer.ts';
 import * as p from './paint.ts';
 import type { PlantKind } from './paint.ts';
 import places from './img/figur.json';
+import pack from './img/pack.json';
 
 export const FONT = "'Luckiest Guy', 'Arial Black', sans-serif";
 /** Main colour of a symbol for splashes and trails. */
@@ -33,11 +33,11 @@ export async function loadArt(cols: number): Promise<WildArt> {
 }
 async function loadShared(): Promise<Shared> {
   await document.fonts.load(`400 40px ${FONT}`).catch(() => []);
-  const [figur, armL, armR] = await Promise.all([load('figur'), load('arm-l'), load('arm-r')]);
-  const ids: SymbolId[] = ['a', 'b', 'c', 'd', 'e', 'wi', 'sc', 'st'], kinds: PlantKind[] = ['leaf', 'fern', 'monstera', 'flower', 'curl', 'bud'];
+  const [figur, armL, armR, sheet, back, backFree] = await Promise.all(['figur', 'arm-l', 'arm-r', 'symbols', 'hintergrund', 'hintergrund-frei'].map(load)) as [Texture, Texture, Texture, Texture, Texture, Texture];
+  const c = pack.cell, kinds: PlantKind[] = ['leaf', 'fern', 'monstera', 'flower', 'curl', 'bud'];
   return {
-    symbols: Object.fromEntries(ids.map((id) => [id, p.paintSymbol(id)])) as WildArt['symbols'],
-    back: p.paintJungle(false), backFree: p.paintJungle(true),
+    symbols: Object.fromEntries(pack.ids.map((id, i) => [id, new Texture({ source: sheet.source, frame: new Rectangle(i * c, 0, c, c) })])) as WildArt['symbols'],
+    back, backFree,
     trunk: p.paintTrunk(),
     plants: Object.fromEntries(kinds.map((k) => [k, [0, 1, 2, 3, 4, 5].map((i) => p.paintPlant(k, i > 2, i))])) as WildArt['plants'],
     figure: { figur, 'arm-l': armL, 'arm-r': armR }, places,

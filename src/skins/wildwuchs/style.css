@@ -1,5 +1,5 @@
 /* The page around the reels while Wildwuchs is on stage. Like in a comic: flat colours, thick outlines. */
-[data-slot='wildwuchs'] {
+:root[data-slot='wildwuchs'] {
   --back: #12042a; --panel: #0a4a34; --line: #1a0726; --edge: #1a0726; --ink: #fff; --dim: #c9f58a; --gold: #fff04a;
   --loud: 'Luckiest Guy', 'Arial Black', sans-serif;
   font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 17px; font-weight: 600;

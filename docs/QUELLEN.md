@@ -23,6 +23,7 @@
 | Datei | Herkunft | Lizenz |
 | --- | --- | --- |
 | `img/figur.webp`, `img/arm-l.webp`, `img/arm-r.webp` | mit KI gemalt, Seed 5002, Prompt `figur-a` in `art/auftrag_wildwuchs.py`, zerlegt mit `art/cut_wildwuchs.py` | Z-Image-Turbo, Apache 2.0 |
-| Symbole, Hintergründe, Rahmen, Blätter | im Spiel gezeichnet mit `paint.ts` | eigener Code |
+| `img/symbols.webp`, `img/hintergrund*.webp`, `img/kachel.webp` | mit KI gemalt, Prompts in `art/auftrag_wildwuchs.py`, Seed im Namen der Datei unter `art/gemalt/wildwuchs/roh/`, freigestellt und gepackt mit `art/pack_wildwuchs.py` | Z-Image-Turbo, Apache 2.0 |
+| Rahmen, Blätter, Rufe, Münzen | im Spiel gezeichnet mit `paint.ts` | eigener Code |
 | `audio/*` | berechnet mit `art/sfx_wildwuchs.py` | eigener Code |
 | Schrift Luckiest Guy | Fontsource | Apache License 2.0 |
