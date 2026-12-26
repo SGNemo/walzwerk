@@ -1,0 +1,129 @@
+{
+ "modell": "Tongyi-MAI/Z-Image-Turbo (Apache 2.0)",
+ "guidance": 0,
+ "ablage": "/mnt/project-files/look/glut/roh/<datei>-<seed>.webp",
+ "bilder": [
+  {
+   "datei": "sym-a",
+   "breite": 1024,
+   "hoehe": 1024,
+   "schritte": 8,
+   "shift": 3,
+   "seeds": [
+    3104,
+    3204,
+    3304
+   ],
+   "prompt": "Premium video slot symbol, hand-painted digital illustration, rich painterly rendering, bold crisp silhouette. A big lump of black coal with chunky faceted planes and thin glowing orange cracks, bright pale-orange rim light along every edge. Dramatic warm ember rim light, key light from the upper left. Single centered object filling the square, chunky readable shape, plain flat medium grey background, no shadow, small even margin, no text.",
+   "gewaehlt": 3104
+  },
+  {
+   "datei": "sym-st",
+   "breite": 1024,
+   "hoehe": 1024,
+   "schritte": 8,
+   "shift": 3,
+   "seeds": [
+    3106,
+    3206,
+    3306
+   ],
+   "prompt": "Premium video slot symbol, hand-painted digital illustration, rich painterly rendering, bold crisp silhouette. A small dull heap of matte grey-brown ash with a few crumbled flakes, plain and quiet, bright warm orange rim light on the edges. Dramatic warm ember rim light, key light from the upper left. Single centered object filling the square, chunky readable shape, plain flat medium grey background, no shadow, small even margin, no text."
+  },
+  {
+   "datei": "sym-sc",
+   "breite": 1024,
+   "hoehe": 1024,
+   "schritte": 8,
+   "shift": 3,
+   "seeds": [
+    3100,
+    3200,
+    3300
+   ],
+   "prompt": "Premium video slot symbol, hand-painted digital illustration, rich painterly rendering, bold crisp silhouette. A thick five-pointed star forged from solid gold, engraved ornate edges, a molten glowing orange gem in its center, brilliant highlights. Dramatic warm ember rim light, key light from the upper left. Single centered object filling the square, chunky readable shape, plain flat medium grey background, no shadow, small even margin, no text.",
+   "gewaehlt": 3300
+  },
+  {
+   "datei": "sym-e",
+   "breite": 1024,
+   "hoehe": 1024,
+   "schritte": 8,
+   "shift": 3,
+   "seeds": [
+    3101,
+    3201,
+    3301
+   ],
+   "prompt": "Premium video slot symbol, hand-painted digital illustration, rich painterly rendering, bold crisp silhouette. The number 7, one massive forged numeral seven of glowing red-hot metal with a thick polished gold border and small gold rivets. Dramatic warm ember rim light, key light from the upper left. Single centered object filling the square, chunky readable shape, plain flat medium grey background, no shadow, small even margin, no text."
+  },
+  {
+   "datei": "sym-d",
+   "breite": 1024,
+   "hoehe": 1024,
+   "schritte": 8,
+   "shift": 3,
+   "seeds": [
+    3102,
+    3202,
+    3302
+   ],
+   "prompt": "Premium video slot symbol, hand-painted digital illustration, rich painterly rendering, bold crisp silhouette. A stylized roaring flame, thick layered tongues of fire in red, orange and yellow with a bright core, solid compact shape. Dramatic warm ember rim light, key light from the upper left. Single centered object filling the square, chunky readable shape, plain flat medium grey background, no shadow, small even margin, no text.",
+   "gewaehlt": 3302
+  },
+  {
+   "datei": "sym-c",
+   "breite": 1024,
+   "hoehe": 1024,
+   "schritte": 8,
+   "shift": 3,
+   "seeds": [
+    3103,
+    3203,
+    3303
+   ],
+   "prompt": "Premium video slot symbol, hand-painted digital illustration, rich painterly rendering, bold crisp silhouette. A polished golden hand bell with a hammered surface and an iron band, deep warm reflections. Dramatic warm ember rim light, key light from the upper left. Single centered object filling the square, chunky readable shape, plain flat medium grey background, no shadow, small even margin, no text.",
+   "gewaehlt": 3103
+  },
+  {
+   "datei": "sym-b",
+   "breite": 1024,
+   "hoehe": 1024,
+   "schritte": 8,
+   "shift": 3,
+   "seeds": [
+    3105,
+    3205,
+    3305
+   ],
+   "prompt": "Premium video slot symbol, hand-painted digital illustration, rich painterly rendering, bold crisp silhouette. A large burning spark: a bright yellow-white glowing teardrop core with three curved golden trails, compact solid shape. Dramatic warm ember rim light, key light from the upper left. Single centered object filling the square, chunky readable shape, plain flat medium grey background, no shadow, small even margin, no text.",
+   "gewaehlt": 3305
+  },
+  {
+   "datei": "logo",
+   "breite": 1536,
+   "hoehe": 768,
+   "schritte": 8,
+   "shift": 3,
+   "seeds": [
+    4200,
+    4300,
+    4400
+   ],
+   "prompt": "Premium video slot logo emblem without any letters, hand-painted digital illustration, rich painterly rendering, bold crisp silhouette. A wide forged dark iron shield plate with thick gold trim and rivets, two crossed blacksmith hammers behind it, glowing embers and small flames along the lower edge, the front of the plate is empty and smooth. Dramatic warm ember rim light, key light from the upper left. Plain flat medium grey background, no shadow, margin on all sides, no text."
+  },
+  {
+   "datei": "kachel",
+   "breite": 1024,
+   "hoehe": 1024,
+   "schritte": 8,
+   "shift": 3,
+   "seeds": [
+    4300,
+    4400,
+    4500
+   ],
+   "prompt": "Premium video slot key art, hand-painted digital illustration, rich painterly rendering. Close portrait of an adult woman blacksmith in her thirties, thick dark auburn hair flowing to the sides like fire with glowing orange ember tips, confident warm smile, looking at the viewer, buttoned high-collar linen work shirt, leather apron with brass buckles, holding a burning forge hammer beside her face. Dark forge hall with a blazing furnace behind her, flying sparks. Dramatic warm ember rim light, key light from the upper left, deep reds and golds. Quiet dark area along the bottom edge, no text."
+  }
+ ]
+}

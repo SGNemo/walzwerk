@@ -62,5 +62,7 @@ for n in ('hintergrund', 'hintergrund-frei'):
         for k, (lo, hi) in enumerate(((22, 255), (8, 120 if hot else 84), (8, 20))): g[..., k] = lo + (hi - lo) * d * (.95 if hot else .55)
         im = Image.fromarray(g.astype('uint8')).resize((1024, 1024), Image.BICUBIC)
     im = im.convert('RGB'); im.thumbnail((1536, 1536), Image.LANCZOS); save(im, n, 80)
+tile = painted('kachel')
+if tile: tile = tile.convert('RGB'); tile.thumbnail((800, 800), Image.LANCZOS); save(tile, 'kachel', 82)
 json.dump(dict(cell=CELL, ids=ids, digits=digits, frames=frames, figure=os.path.exists(f'{OUT}/figur.webp'), hair=hair.get('figur', []), cheerHair=hair.get('figur-jubel', []), cheer=os.path.exists(f'{OUT}/figur-jubel.webp')), open(f'{OUT}/pack.json', 'w'), separators=(',', ':'))
 print('gemalt:', ', '.join(used) or 'noch nichts'); print({f: os.path.getsize(f'{OUT}/{f}') // 1024 for f in sorted(os.listdir(OUT))})
