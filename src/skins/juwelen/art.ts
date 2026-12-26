@@ -107,7 +107,7 @@ export async function loadArt(): Promise<JuwelenArt> {
 const files = import.meta.glob('./audio/*.{mp3,wav}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const named = Object.fromEntries(Object.entries(files).map(([path, u]) => [path.replace(/^.*\/|\.\w+$/g, ''), u]));
 export type JuwelenSound = 'spin' | 'land' | 'star1' | 'star2' | 'star3' | 'tension' | 'alarm' | 'charge' | 'shatter1' | 'shatter2' | 'shatter3' | 'pay1' | 'pay2' | 'pay3' | 'field' | 'fly' | 'slam' | 'chain' | 'tier1' | 'tier2' | 'tier3' | 'tick' | 'gem' | 'total' | 'free' | 'door' | 'open' | 'tap';
-/** Length and lead of the loops, written by art/music_juwelen.py. */
+/** Length and lead of the loops, written by art/music_glut.py. */
 const loops = import.meta.glob('./audio/music.json', { eager: true, import: 'default' }) as Record<string, Record<string, { loop: number; lead: number }>>;
 export const sounds: SoundSet<JuwelenSound> = {
   sounds: named as Record<JuwelenSound, string>,

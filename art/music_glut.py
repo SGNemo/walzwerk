@@ -1,11 +1,11 @@
-"""Turns the finished music of Glut into files for the game: python art/music_glut.py <folder with musik.wav, musik-frei.wav, fanfare.wav>
+"""Turns the finished music of a slot into files for the game: python art/music_glut.py <folder with musik.wav, musik-frei.wav, fanfare.wav> [slot, glut if left out]
 Each loop gets a bit of itself before and after, so the gap that MP3 adds never falls into the loop."""
 import json, subprocess, sys
 from pathlib import Path
 import numpy as np
 from scipy.io import wavfile
 
-SRC, OUT, LEAD = Path(sys.argv[1]), Path(__file__).parents[1] / 'src/skins/glut/audio', 0.25
+SRC, OUT, LEAD = Path(sys.argv[1]), Path(__file__).parents[1] / 'src/skins' / (sys.argv[2] if len(sys.argv) > 2 else 'glut') / 'audio', 0.25
 LEVEL = {'musik': -18.0, 'musik-frei': -16.5, 'fanfare': -14.0}  # LUFS, effects lie between -11 and -25
 
 
