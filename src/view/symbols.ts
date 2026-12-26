@@ -200,9 +200,16 @@ export function symbolIcon(skin: Skin, id: SymbolId, size: number): HTMLCanvasEl
   c.setAttribute('aria-hidden', 'true');
   g.scale(k, k);
   g.translate(size / 2, size / 2);
-  skin.draw(g, id, size * 1.15);
+  const { sheet } = skin;
+  if (!sheet) { skin.draw(g, id, size * 1.15); return c; }
+  let image = sheets.get(sheet.url);
+  if (!image) { image = new Image(); image.src = sheet.url; sheets.set(sheet.url, image); }
+  const paint = () => g.drawImage(image, sheet.ids.indexOf(id) * sheet.cell, 0, sheet.cell, sheet.cell, -size / 2, -size / 2, size, size);
+  if (image.complete && image.naturalWidth) paint();
+  else { image.addEventListener('load', paint, { once: true }); image.addEventListener('error', () => skin.draw(g, id, size * 1.15), { once: true }); }
   return c;
 }
+const sheets = new Map<string, HTMLImageElement>();
 
 export const SYMBOLS: readonly SymbolId[] = ['a', 'b', 'c', 'd', 'e', 'wi', 'sc', 'st'];
 export type SymbolTextures = Record<SymbolId, Texture>;

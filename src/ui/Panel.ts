@@ -1,5 +1,5 @@
 import type { Game, Offer, Place } from '../core/index.ts';
-import { price } from '../view/format.ts';
+import { money, price } from '../view/format.ts';
 import { skinOf } from '../view/skins/index.ts';
 import { symbolIcon } from '../view/symbols.ts';
 import { $, make, paint, setText } from './dom.ts';
@@ -20,6 +20,7 @@ export class Panel {
   private offers: Offer[] = [];
   private bought = '';
   private touched = 0;
+  private shownCash = 0;
 
   constructor(game: Game, buy: (id: string) => void) {
     this.game = game;
@@ -39,7 +40,8 @@ export class Panel {
     $('shop').replaceChildren(...this.offers.map((o) => this.card(o)));
     $('shop').scrollTo(0, 0);
     this.touched = 0;
-    this.update();
+    this.shownCash = game.cash;
+    this.update(0);
   }
 
   private card({ up }: Offer): HTMLButtonElement {
@@ -53,8 +55,15 @@ export class Panel {
   }
 
   /** Cheap enough to run every frame: touches the page only where something changed. */
-  update(): void {
-    const { game, place } = this;
+  update(dt: number): void {
+    const { game, place } = this, off = game.cash - this.shownCash;
+    // Counts up, but takes money away at once.
+    this.shownCash = off < 1 ? game.cash : this.shownCash + off * Math.min(1, dt * 6);
+    const cash = $('cash').children;
+    const text = this.shownCash >= 1e5 ? price(Math.floor(this.shownCash / 100) * 100) : money(this.shownCash);
+    setText(cash[1] as HTMLElement, text);
+    $('cash').classList.toggle('long', text.length > 8);
+    setText(cash[2] as HTMLElement, `+${money(game.passive * 3600)} pro Stunde`);
     const part = place.won ? 1 : Math.min(1, place.earned / place.def.goal);
     $('goalFill').style.transform = `scaleX(${part.toFixed(4)})`;
     setText($('goalText'), place.won ? 'Geldziel geschafft' : `Gewonnen: ${price(Math.floor(place.earned / 100) * 100)} von ${price(place.def.goal)}`);

@@ -12,6 +12,7 @@ export class Mixer {
   private wanted: string | null = null;
   private loops = new Map<string, { source: AudioBufferSourceNode; gain: GainNode }>();
   volume = { music: 0.7, fx: 0.9 };
+  private muted = false;
   private set: SoundSet<string> | null = null;
 
   /** Must be called from a tap. */
@@ -41,8 +42,9 @@ export class Mixer {
     Object.assign(this.volume, v);
     if (!this.ctx) return;
     // Squared, because that is how the ear hears a slider.
-    for (const k of ['music', 'fx'] as const) this.buses[k].gain.setTargetAtTime(this.volume[k] ** 2, this.ctx.currentTime, 0.03);
+    for (const k of ['music', 'fx'] as const) this.buses[k].gain.setTargetAtTime(this.muted ? 0 : this.volume[k] ** 2, this.ctx.currentTime, 0.03);
   }
+  mute(on: boolean): void { this.muted = on; this.setVolume({}); }
   private buffer(url: string): Promise<AudioBuffer> {
     let b = this.buffers.get(url);
     if (!b) {

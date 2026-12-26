@@ -7,7 +7,9 @@ const note = (i: number) => 262 * 2 ** (Math.min(34, PENTA[i % 5]! + 12 * Math.f
 export class Sound {
   on = true;
   private ctx: AudioContext | null = null;
-  private out: AudioNode | null = null;
+  private out: GainNode | null = null;
+  /** 0 to 1 */
+  private level = 0.9;
   private lastCoin = 0;
 
   unlock(): void {
@@ -16,13 +18,15 @@ export class Sound {
       if (!this.ctx) {
         this.ctx = new AudioContext();
         const master = this.ctx.createGain(), limit = this.ctx.createDynamicsCompressor();
-        master.gain.value = 0.9;
+        master.gain.value = this.level ** 2 * 1.1;
         master.connect(limit).connect(this.ctx.destination);
         this.out = master;
       }
       if (this.ctx.state !== 'running') void this.ctx.resume();
     } catch { this.ctx = null; }
   }
+
+  setVolume(level: number): void { this.level = level; if (this.out) this.out.gain.value = level ** 2 * 1.1; }
 
   private tone(freq: number, length: number, wave: Wave = 'triangle', volume = 0.06, delay = 0, slideTo?: number): void {
     const { ctx, out } = this;
