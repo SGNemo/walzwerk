@@ -45,7 +45,7 @@ export class JuwelenScene implements SlotScene {
   private readonly dark = new Sprite(light.shade); private readonly cones = new Container(); private readonly prism = new Container();
   private readonly shards: Shards; private readonly wordShards: Shards[]; private readonly splinters = new Particles(170, true); private readonly gems = new Particles(70);
   private readonly labels = new Container(); private readonly word = new Sprite(); private readonly sum: Digits;
-  private readonly door = new Container(); private readonly wheel: Sprite | null = null; private readonly doorLight = new Sprite(light.glow);
+  private readonly door = new Container(); private readonly wheel: Sprite; private readonly doorLight = new Sprite(light.glow);
   private readonly flash = new Graphics();
 
   private w = 1; private h = 1; private tall = false;
@@ -73,7 +73,7 @@ export class JuwelenScene implements SlotScene {
     this.shards = new Shards(art.symbols.a, 1100); this.wordShards = art.words.map((t) => new Shards(t, 260));
     this.table.addChild(this.bar, this.label, this.display, this.chainLabel, this.chain, this.board.root);
     const doorSprite = this.door.addChild(new Sprite(art.door)); doorSprite.anchor.set(0.5);
-    if (art.wheel) { this.wheel = this.door.addChild(new Sprite(art.wheel)); this.wheel.anchor.set(0.5); this.wheel.scale.set((art.door.width * 0.36) / art.wheel.width); }
+    const [share, dx, dy] = art.wheelAt; this.wheel = this.door.addChild(new Sprite(art.wheel)); this.wheel.anchor.set(0.5); this.wheel.scale.set((art.door.width * share) / art.wheel.width); this.wheel.position.set(art.door.width * dx, art.door.width * dy);
     this.door.visible = this.doorLight.visible = false; this.word.visible = this.sum.visible = false; this.lasers.visible = false; this.lightUp = 0;
     this.root.addChild(this.back, this.backFree, this.beams, this.dust.root, ...(this.figure ? [this.figure] : []), this.gemGlow, this.held, this.table, this.lasers, this.dark, this.cones, this.prism, this.shards.mesh, this.gems.root, this.splinters.root, this.labels, this.word, ...this.wordShards.map((s) => s.mesh), this.sum, this.doorLight, this.door, this.flash);
     this.idle();
@@ -359,7 +359,7 @@ export class JuwelenScene implements SlotScene {
     this.play('door', { gap: 0 });
     await this.clock.run(0.85, (x) => { door.x = start + (w / 2 - start) * x; door.rotation = (door.x - w / 2) / r; this.shake = Math.max(this.shake, 3 * x); }, ease.inOut);
     this.shake = 12; this.free = toFree ? 1 : 0; this.partyOn = false; this.party = 0; this.lightUp = 0; this.clearWins(); this.board.clearFields(); for (const c of this.board.glows.removeChildren()) c.destroy(); this.shown = 0; this.idle(); this.figure?.rest(); if (!toFree) this.setChain(1); this.resize(w, h); behind();
-    await this.clock.run(0.75, (x) => { const a = x * Math.PI * 2.2; if (wheel) wheel.rotation = a; else door.rotation = a * 0.25; }, ease.inOut);
+    await this.clock.run(0.75, (x) => { const a = x * Math.PI * 2.2; wheel.rotation = a; }, ease.inOut);
     this.play('open', { gap: 0 }); this.mix.duck(1); if (!this.calm) this.flash.alpha = 0.55; this.doorLight.visible = true; this.doorLight.tint = toFree ? 0xffc6a0 : 0xa8c8ff; this.shake = 10;
     // It swings open around its left edge.
     await this.clock.run(0.7, (x) => { door.scale.x = full * Math.cos(x * Math.PI * 0.5); door.x = w / 2 - r * (1 - Math.cos(x * Math.PI * 0.5)) - r * 0.35 * x; door.skew.y = -0.16 * Math.sin(x * Math.PI * 0.5); this.doorLight.alpha = 0.9 * (1 - x); this.doorLight.scale.set((Math.max(w, h) * 2.4) / 128); }, ease.in);
