@@ -24,7 +24,7 @@ export class Lobby {
         const fill = make('i');
         fill.style.transform = `scaleX(${p.won ? 1 : part})`;
         const tile = make('button', { type: 'button', className: `tile${open ? '' : ' locked'}`, disabled: !open },
-          make('div', { className: 'art' }, ...(['c', 'e', 'd'] as const).map((id) => symbolIcon(skin, id, 74))),
+          skin.tile ? make('img', { className: 'art', src: skin.tile, alt: '' }) : make('div', { className: 'art' }, ...(['c', 'e', 'd'] as const).map((id) => symbolIcon(skin, id, 74))),
           make('h2', { textContent: def.name }),
           make('p', { className: 'tag', textContent: def.tagline }),
           make('dl', {},

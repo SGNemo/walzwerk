@@ -1,5 +1,6 @@
 import pack from '../../skins/glut/img/pack.json';
 import sheet from '../../skins/glut/img/symbols.webp?url';
+import tile from '../../skins/glut/img/kachel.webp?url';
 import type { GlutSlot } from '../../core/index.ts';
 import { cut, joker, star, stone } from '../symbols.ts';
 import type { Skin } from './skin.ts';
@@ -13,6 +14,7 @@ export const glut: Skin = {
   colors: { tint: '255,140,60', hot: '255,214,74', line: '74,42,34', back: '#0f0705', grid: '#150d0e', panel: '#1b1110' },
   symbols,
   sheet: { url: sheet, cell: pack.cell, ids: pack.ids },
+  tile,
   draw(g, id, size) {
     if (id === 'wi') joker(g, size); else if (id === 'sc') star(g, symbols.sc, size); else if (id === 'st') stone(g, symbols.st, size);
     else cut(g, SHAPE[id], symbols[id], size, id === 'e' ? '7' : '');
