@@ -1,23 +1,49 @@
 # Walzwerk (Arbeitstitel)
 
-Ein Incremental, in dem ein winziger Slot zu einem echten modernen Slot heranwächst: Wege von links, Kaskaden, stapelnder Multiplikator, Freispiele. Jeder neue Automat bringt einen eigenen Freispiel-Modus mit. Kein Einsatz, kein Verlust.
+Ein Incremental mit drei Slots wie auf einer Casino-Seite. Jeder hat ein eigenes Gewinnprinzip und eigene Freispiele, kostet Einsatz aus einer gemeinsamen Kasse in Spiel-Euro und wächst mit Upgrades. Kein echtes Geld, keine Käufe.
 
-Stand: Konzept und Klickdummy. Das eigentliche Spiel ist noch nicht gebaut.
+## Starten
+
+Braucht Node ab Version 22.18.
+
+```bash
+npm install
+npm run dev     # Spiel im Browser
+npm run build   # fertige Seite nach dist/
+npm run build:single  # alles in einer HTML-Datei, dist-single/index.html
+npm test        # Regeln, Geld, Speichern
+npm run sim     # Balance: Auszahlung, Wirkung jedes Upgrades, ganze Spiele
+npm run sim -- --seconds 0  # nur ganze Spiele, --games 0 nur die Messungen
+npm run shot    # spielt alle Slots durch, Bilder nach shots/, braucht den Chromium von Playwright
+```
 
 ## Was hier liegt
 
 | Pfad | Inhalt |
 | --- | --- |
 | `docs/KONZEPT.md` | Konzept, Regeln, Messwerte aus der Simulation, offene Fragen, Parkliste |
+| `src/core/` | Regeln ohne Grafik. Zufall kommt immer von außen. `slot.ts` ist der gemeinsame Ablauf, `slots/` hat je Slot eine Datei mit Gewinnprinzip, Freispielen, Upgrades und Preisen, `game.ts` Kasse, Ziele und Nebenverdienst |
+| `src/view/skins/` | Aussehen je Slot: Farben, Symbole, Anzeige der Gewinne |
+| `src/view/` | Walzen, Effekte und Ton, mit PixiJS |
+| `src/ui/`, `src/main.ts` | Lobby, Upgrades, Knöpfe und Fenster als normale Seite, dazu der Zusammenbau |
+| `sim/`, `test/`, `scripts/` | Simulation, Tests, Screenshots |
 | `prototype/index.html` | Klickdummy als eine HTML-Datei. Im Browser öffnen, fertig. |
 | `prototype/archiv/slot-zwei-modi.html` | Älterer Dummy mit den getrennten Modi Slot-Game und Slot-Kampf |
 | `tools/` | Simulations-Skripte für die Balance und ein Durchspiel-Skript für den Browser |
 
-## Dummy und geplantes Spiel unterscheiden sich
+## Balance ändern, Slot ergänzen
 
-Der Dummy nutzt noch einen Boss als Tor: 30 Drehs, um ihn zu brechen, ohne Verlust. Entschieden ist inzwischen ein Geldziel pro Automat mit einem Upgrade-Baum im Hintergrund. Der Boss steht auf der Parkliste. Details in `docs/KONZEPT.md`.
+Preise, Ziele, Werte und Texte eines Slots stehen in seiner Datei unter `src/core/slots/`, die Geldregeln in `MONEY` in `src/core/game.ts`, die Zeiten in `C` in `src/core/slot.ts`. Danach `npm run sim`.
 
-## Simulation
+Ein neuer Slot ist eine Klasse, die von `Slot` erbt und `findWins` sowie die Freispiele beschreibt, dazu ein Eintrag in `src/core/slots/index.ts` und ein Aussehen in `src/view/skins/`.
+
+Zum Ausprobieren: `?test&slot=3` startet bei Slot 3 und speichert nichts, `?seed=5` wiederholt dieselben Drehs.
+
+## Der Klickdummy
+
+`prototype/` und `tools/` zeigen den ersten Entwurf mit Boss und Gabelungen. Seine Regeln gelten nicht mehr, sie stehen dort nur zum Nachschlagen.
+
+## Alte Simulation des Dummys
 
 Die Spiellogik steht in `prototype/index.html` zwischen `//#core-start` und `//#core-end` und hat keine Abhängigkeit zur Grafik. Die Skripte laden genau diesen Block.
 

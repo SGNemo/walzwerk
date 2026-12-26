@@ -1,0 +1,27 @@
+{
+  "name": "walzwerk",
+  "version": "0.3.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "build:single": "tsc --noEmit && vite build --mode single",
+    "test": "vitest run",
+    "sim": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON sim/sim.ts",
+    "shot": "vite build && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/shot.ts"
+  },
+  "dependencies": {
+    "@fontsource/chakra-petch": "^6.0.0",
+    "pixi.js": "^8.24.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "playwright": "^1.63.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
