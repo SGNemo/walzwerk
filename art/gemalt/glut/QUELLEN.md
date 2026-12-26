@@ -1,0 +1,17 @@
+# Herkunft der gemalten Bilder und der Musik für Glut
+
+| Was | Modell | Lizenz |
+| --- | --- | --- |
+| Alle Bilder in `roh/`, Prompts und Seeds in `prompts.json` | [Z-Image-Turbo](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo) | Apache 2.0 |
+| Freistellen | [BiRefNet](https://huggingface.co/ZhengPeng7/BiRefNet), ONNX-Fassung von onnx-community | MIT |
+| Musik, Vorgaben in `musik.json` (die Dateien liegen in `src/skins/glut/audio/`) | [ACE-Step 1.5 turbo](https://huggingface.co/ACE-Step/Ace-Step1.5), gerechnet mit acestep.cpp | MIT |
+
+Qwen-Image-2.1 ist wegen seiner reinen Forschungslizenz nicht verwendbar.
+
+- `roh/`: ausgewählte Bilder, unverändert. `fertig/`: freigestellt und eingepasst.
+- `figur-haar` und `figur-jubel-haar`: weiß heißt, dass sich das Haar dort stark bewegen darf.
+- `kachel` ist aus `figur` und `hintergrund-frei` zusammengesetzt, damit in der Lobby dieselbe Person steht.
+- Von Hand nachbearbeitet: Flammenrest über dem Hammer, brennendes Stielende, Öse der Glocke, abgelöste Flamme am Logo, Kantenlicht der Kohle.
+- Die Skripte sind die benutzten Arbeitsskripte. Ihre Pfade (`m/`, `mus/`, `cut/`, `roh/`) gelten relativ zu einem Arbeitsordner.
+- Musik: normal 105 bpm, e-Moll. Freispiele 132 bpm, h-Moll. Fanfare G-Dur. Gemessen.
+- Asche (`st`) fehlt noch, die ersten Versuche enthielten Schriftzeichen.
