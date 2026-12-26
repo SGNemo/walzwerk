@@ -1,0 +1,126 @@
+{
+ "modell": "Tongyi-MAI/Z-Image-Turbo",
+ "lizenz": "Apache 2.0",
+ "bilder": [
+  {
+   "datei": "figur-2207",
+   "seed": 2207,
+   "breite": 1024,
+   "hoehe": 1536,
+   "schritte": 8,
+   "shift": 3,
+   "gerechnet": "Space mcp-tools/Z-Image-Turbo",
+   "prompt": "Premium video slot character key art, hand-painted digital illustration, rich painterly rendering, bold crisp silhouette. Adult woman blacksmith in her thirties, thick dark auburn hair flowing upward and to the sides like fire, strands turning into glowing orange embers at the tips, confident warm smile, looking at the viewer. Sturdy leather apron with brass buckles over a buttoned high-collar linen work shirt with rolled-up sleeves, heavy leather gloves, strong arms. She holds a big square-headed forge sledgehammer upright in front of her shoulder, the massive iron head glowing orange-hot. Shown from the hips up, centered, complete hammer, hair and both elbows inside the picture. Dramatic warm ember rim light, key light from the upper left, deep reds and golds. Plain flat medium grey background, no shadow, wide empty margin on all sides, no text."
+  },
+  {
+   "datei": "figur-jubel-2207",
+   "seed": 2207,
+   "breite": 1024,
+   "hoehe": 1536,
+   "schritte": 8,
+   "shift": 3,
+   "gerechnet": "Space mcp-tools/Z-Image-Turbo",
+   "prompt": "Premium video slot character key art, hand-painted digital illustration, rich painterly rendering, bold crisp silhouette. Adult woman blacksmith in her thirties, thick dark auburn hair flowing upward and to the sides like fire, strands turning into glowing orange embers at the tips, laughing triumphantly with open mouth, looking at the viewer. Sturdy leather apron with brass buckles over a buttoned high-collar linen work shirt with rolled-up sleeves, brown leather belt with a big brass buckle, heavy brown leather gloves, strong arms. Victory pose: she thrusts a big square-headed forge sledgehammer high above her head with one arm, the massive iron head burning orange-hot, her other fist raised in celebration beside her shoulder. Shown from the hips up, centered, complete hammer, hair and both fists inside the picture. Dramatic warm ember rim light, key light from the upper left, deep reds and golds. Plain flat medium grey background, no shadow, wide empty margin on all sides, no text."
+  },
+  {
+   "datei": "hintergrund-4100",
+   "seed": 4100,
+   "breite": 1536,
+   "hoehe": 1536,
+   "schritte": 8,
+   "shift": 3,
+   "gerechnet": "Space mcp-tools/Z-Image-Turbo",
+   "prompt": "Premium video slot background art, hand-painted digital illustration, rich painterly rendering. Wide interior of an old forge hall at night, dark and calm, deep browns and dark reds. A large furnace with closed iron doors glows softly at the back center, hanging chains and tools at the far left and right, heavy stone pillars framing both edges, faint embers in the air. The middle of the picture is quiet, dark and empty. No people, no text."
+  },
+  {
+   "datei": "hintergrund-frei-4100",
+   "seed": 4100,
+   "breite": 1536,
+   "hoehe": 1536,
+   "schritte": 8,
+   "shift": 3,
+   "gerechnet": "Space mcp-tools/Z-Image-Turbo",
+   "prompt": "Premium video slot background art, hand-painted digital illustration, rich painterly rendering. Wide interior of an old forge hall at night ablaze with orange and red light. A large furnace with wide open iron doors blazes at the back center, streams of molten metal run along channels on the floor at the left and right, hanging chains and tools at the far left and right, heavy stone pillars framing both edges, many flying sparks in the air. The middle of the picture is quieter and darker. No people, no text."
+  },
+  {
+   "datei": "sym-wi-3105",
+   "seed": 3105,
+   "breite": 1024,
+   "hoehe": 1024,
+   "schritte": 8,
+   "shift": 3,
+   "gerechnet": "Space mcp-tools/Z-Image-Turbo",
+   "prompt": "Premium video slot symbol, hand-painted digital illustration, rich painterly rendering, bold crisp silhouette. A laughing forge jester face mask made of gold and red enamel, three-pointed jester cap with golden bells, glowing ember eyes, mischievous grin. Dramatic warm ember rim light, key light from the upper left. Single centered object filling the square, chunky readable shape, plain flat medium grey background, no shadow, small even margin, no text."
+  },
+  {
+   "datei": "sym-a-3104",
+   "seed": 3104,
+   "breite": 1024,
+   "hoehe": 1024,
+   "schritte": 8,
+   "shift": 3,
+   "gerechnet": "PC der Person",
+   "prompt": "Premium video slot symbol, hand-painted digital illustration, rich painterly rendering, bold crisp silhouette. A big lump of black coal with chunky faceted planes and thin glowing orange cracks, bright pale-orange rim light along every edge. Dramatic warm ember rim light, key light from the upper left. Single centered object filling the square, chunky readable shape, plain flat medium grey background, no shadow, small even margin, no text."
+  },
+  {
+   "datei": "sym-b-3305",
+   "seed": 3305,
+   "breite": 1024,
+   "hoehe": 1024,
+   "schritte": 8,
+   "shift": 3,
+   "gerechnet": "PC der Person",
+   "prompt": "Premium video slot symbol, hand-painted digital illustration, rich painterly rendering, bold crisp silhouette. A large burning spark: a bright yellow-white glowing teardrop core with three curved golden trails, compact solid shape. Dramatic warm ember rim light, key light from the upper left. Single centered object filling the square, chunky readable shape, plain flat medium grey background, no shadow, small even margin, no text."
+  },
+  {
+   "datei": "sym-c-3103",
+   "seed": 3103,
+   "breite": 1024,
+   "hoehe": 1024,
+   "schritte": 8,
+   "shift": 3,
+   "gerechnet": "PC der Person",
+   "prompt": "Premium video slot symbol, hand-painted digital illustration, rich painterly rendering, bold crisp silhouette. A polished golden hand bell with a hammered surface and an iron band, deep warm reflections. Dramatic warm ember rim light, key light from the upper left. Single centered object filling the square, chunky readable shape, plain flat medium grey background, no shadow, small even margin, no text."
+  },
+  {
+   "datei": "sym-d-3302",
+   "seed": 3302,
+   "breite": 1024,
+   "hoehe": 1024,
+   "schritte": 8,
+   "shift": 3,
+   "gerechnet": "PC der Person",
+   "prompt": "Premium video slot symbol, hand-painted digital illustration, rich painterly rendering, bold crisp silhouette. A stylized roaring flame, thick layered tongues of fire in red, orange and yellow with a bright core, solid compact shape. Dramatic warm ember rim light, key light from the upper left. Single centered object filling the square, chunky readable shape, plain flat medium grey background, no shadow, small even margin, no text."
+  },
+  {
+   "datei": "sym-e-3101",
+   "seed": 3101,
+   "breite": 1024,
+   "hoehe": 1024,
+   "schritte": 8,
+   "shift": 3,
+   "gerechnet": "PC der Person",
+   "prompt": "Premium video slot symbol, hand-painted digital illustration, rich painterly rendering, bold crisp silhouette. The number 7, one massive forged numeral seven of glowing red-hot metal with a thick polished gold border and small gold rivets. Dramatic warm ember rim light, key light from the upper left. Single centered object filling the square, chunky readable shape, plain flat medium grey background, no shadow, small even margin, no text."
+  },
+  {
+   "datei": "sym-sc-3300",
+   "seed": 3300,
+   "breite": 1024,
+   "hoehe": 1024,
+   "schritte": 8,
+   "shift": 3,
+   "gerechnet": "PC der Person",
+   "prompt": "Premium video slot symbol, hand-painted digital illustration, rich painterly rendering, bold crisp silhouette. A thick five-pointed star forged from solid gold, engraved ornate edges, a molten glowing orange gem in its center, brilliant highlights. Dramatic warm ember rim light, key light from the upper left. Single centered object filling the square, chunky readable shape, plain flat medium grey background, no shadow, small even margin, no text."
+  },
+  {
+   "datei": "logo-4300",
+   "seed": 4300,
+   "breite": 1536,
+   "hoehe": 768,
+   "schritte": 8,
+   "shift": 3,
+   "gerechnet": "PC der Person",
+   "prompt": "Premium video slot logo emblem without any letters, hand-painted digital illustration, rich painterly rendering, bold crisp silhouette. A wide forged dark iron shield plate with thick gold trim and rivets, two crossed blacksmith hammers behind it, glowing embers and small flames along the lower edge, the front of the plate is empty and smooth. Dramatic warm ember rim light, key light from the upper left. Plain flat medium grey background, no shadow, margin on all sides, no text."
+  }
+ ]
+}
