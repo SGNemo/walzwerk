@@ -14,6 +14,8 @@ export interface FreeMode {
   afterSpin?(slot: Slot): void;
   /** After a win was paid during a free spin. */
   afterWin?(slot: Slot): void;
+  /** Chance that a stone falls instead of a symbol. With this, stones are not drawn a second time. */
+  rubble?(slot: Slot): number;
 }
 
 /** "Raserei": the multiplier is not reset between free spins. */
@@ -35,4 +37,18 @@ const sticky: FreeMode = {
   },
 };
 
-export const FREE_MODES: Record<FreeModeId, FreeMode> = { keep, sticky };
+/** "Wachsende Walzen": every win pushes in one more row, until the free spins are over. */
+const grow: FreeMode = {
+  beforeSpin(slot) {
+    slot.mult = slot.M.base;
+    if (slot.rows < slot.M.growFrom) slot.setRows(slot.M.growFrom);
+    return null;
+  },
+  afterWin(slot) {
+    if (slot.rows < slot.M.growTo) slot.growing = true;
+  },
+  // Ways explode with every row. The stones keep the cascades up there from never ending.
+  rubble: (slot) => (slot.rows > slot.M.growFrom ? slot.M.rubble : 0),
+};
+
+export const FREE_MODES: Record<FreeModeId, FreeMode> = { keep, sticky, grow };

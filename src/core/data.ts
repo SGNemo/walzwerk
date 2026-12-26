@@ -1,15 +1,17 @@
-/** Numbers and content, taken over unchanged from the prototype. */
+/** Numbers and content. The rules and machines 1 and 2 started out as in the prototype. */
 
 export type PaySymbol = 'a' | 'b' | 'c' | 'd' | 'e';
 /** wi = joker, sc = star, st = stone */
 export type SymbolId = PaySymbol | 'wi' | 'sc' | 'st';
 export type FeatureId = 'col4' | 'casc' | 'mult' | 'col5' | 'rage' | 'row4';
-export type RigId = 'stone' | 'wild' | 'gold' | 'stack' | 'star' | 'pay' | 'turbo' | 'start' | 'five' | 'gild' | 'polish' | 'melt';
-/** Everything that can be bought in a tree. 'free4' only exists from machine 2 on. */
-export type UpgradeId = FeatureId | 'free4' | RigId;
+export type RigId = 'stone' | 'wild' | 'gold' | 'stack' | 'star' | 'pay' | 'turbo' | 'start' | 'five' | 'gild' | 'polish' | 'melt' | 'high' | 'crown' | 'sweep';
+/** Trunk upgrades the prototype did not have. tower: the reels may grow one row further in free spins. */
+export type ExtraId = 'free4' | 'tower';
+/** Everything that can be bought in a tree. */
+export type UpgradeId = FeatureId | ExtraId | RigId;
 /** One stop of a tree: an upgrade on the trunk, or a fork where one of two rigs can be bought. */
-export type Step = { id: FeatureId | 'free4'; cost: number } | { fork: readonly [RigId, RigId]; cost: number };
-export type FreeModeId = 'keep' | 'sticky';
+export type Step = { id: FeatureId | ExtraId; cost: number } | { fork: readonly [RigId, RigId]; cost: number };
+export type FreeModeId = 'keep' | 'sticky' | 'grow';
 
 export interface SymbolLook { name: string; color: string; shape: number }
 export type SymbolLooks = Record<PaySymbol, SymbolLook>;
@@ -31,7 +33,7 @@ export interface MachineDef {
   starReels: readonly number[];
   freeText: string;
   /** tint: main light, hot: light during free spins, back: page colour. Lists are r,g,b. look: how symbols are cut. */
-  ui: { grid: string; pan: string; line: string; tint: string; hot: string; back: string; look: 'gem' | 'ember' };
+  ui: { grid: string; pan: string; line: string; tint: string; hot: string; back: string; look: 'gem' | 'ember' | 'bloom' };
   sym: SymbolLooks;
 }
 
@@ -45,6 +47,10 @@ export const C = {
   SIDE_SHARE: 0.1,
   /** The last income is the average over this many seconds. */
   INCOME_WINDOW: 90,
+  /** Growing reels: rows a free spin round starts with, rows it can reach, and the chance that a stone falls instead of a symbol once they have grown. */
+  GROW_FROM: 4, GROW_TO: 7, RUBBLE: 0.18, RUBBLE_LESS: 0.15,
+  /** Pause after every new row. */
+  HOLD_GROW: 0.35, HOLD_FULL: 0.8,
   /** Pauses for the celebration of won and finished free spins and of big wins. */
   HOLD_FREE: 0.9, HOLD_SUM: 1.2, HOLD_BIG: 1.1,
   /** A spin (with its free spins) this many times above average is a big or a mega win. */
@@ -117,6 +123,35 @@ export const MACHINES: readonly MachineDef[] = [
       e: { name: 'Sonne', color: '#fff07a', shape: 4 },
     },
   },
+  {
+    name: 'Wildwuchs', scale: 10000, free: 'Wachsende Walzen', freeSpins: 3, mode: 'grow', stickyFrom: 0, starReels: [1, 2, 3, 4],
+    goal: 100000,
+    tree: [
+      { id: 'col4', cost: 45 },
+      { fork: ['stack', 'turbo'], cost: 75 },
+      { id: 'casc', cost: 145 },
+      { fork: ['gold', 'wild'], cost: 260 },
+      { id: 'row4', cost: 400 },
+      { id: 'mult', cost: 700 },
+      { fork: ['stone', 'pay'], cost: 1250 },
+      { id: 'col5', cost: 2100 },
+      { fork: ['polish', 'five'], cost: 3700 },
+      { id: 'rage', cost: 5700 },
+      { fork: ['high', 'crown'], cost: 8200 },
+      { id: 'free4', cost: 10800 },
+      { fork: ['sweep', 'gild'], cost: 13500 },
+      { id: 'tower', cost: 16500 },
+    ],
+    freeText: 'Drei Sterne geben drei Freispiele. Jeder Gewinn darin schiebt eine Reihe dazu, von vier bis auf sieben, ausgebaut bis auf acht. Oben fallen mehr Steine.',
+    ui: { grid: '#08160f', pan: '#07130d', line: '34,78,54', tint: '104,240,130', hot: '255,104,170', back: '#04100a', look: 'bloom' },
+    sym: {
+      a: { name: 'Blatt', color: '#4fe08a', shape: 5 },
+      b: { name: 'Tropfen', color: '#4db8ff', shape: 6 },
+      c: { name: 'Beere', color: '#a77bff', shape: 7 },
+      d: { name: 'Blüte', color: '#ff6bb0', shape: 8 },
+      e: { name: 'Krone', color: '#ffc53d', shape: 9 },
+    },
+  },
 ];
 
 /** Cost of the upgrades in the prototype, in FEATURES order. The game uses the costs in the trees above. */
@@ -147,6 +182,9 @@ export const RIGS: readonly { id: RigId; title: (n: SymbolLooks) => string; text
   { id: 'five', title: () => 'Volle Breite', text: () => 'Fünf Walzen zählen fünfzehnfach statt zehnfach.' },
   { id: 'gild', title: (n) => n.e.name + ' veredeln', text: (n) => `${n.e.name} zählt doppelt.` },
   { id: 'polish', title: (n) => n.a.name + ' veredeln', text: (n) => `${n.a.name} zählt doppelt.` },
+  { id: 'high', title: () => 'Hoher Sockel', text: () => 'Freispiele beginnen eine Reihe höher.' },
+  { id: 'crown', title: () => 'Gipfelspiel', text: () => 'Erreichen die Walzen volle Höhe, gibt es ein Freispiel dazu.' },
+  { id: 'sweep', title: () => 'Freie Bahn', text: () => 'In gewachsenen Walzen fallen weniger Steine.' },
   { id: 'melt', title: (n) => n.a.name + ' raus', text: (n) => `Von jeder Walze fliegt einmal ${n.a.name}.` },
 ];
 

@@ -27,6 +27,12 @@ export interface Machine {
   gap: number;
   /** Free spins on top of those of the machine. */
   extraFree: number;
+  /** Growing reels: rows at the start of free spins, rows they can reach, and extra free spins for getting there. */
+  growFrom: number;
+  growTo: number;
+  crown: number;
+  /** Chance of a stone once the reels have grown. */
+  rubble: number;
 }
 
 /** A symbol that went onto or off a reel strip, for the view. */
@@ -38,6 +44,7 @@ export function newMachine(mi: number, trophies = 0): Machine {
     unit: machineDef(mi).scale * Math.pow(C.TROPHY, trophies),
     strips: Array.from({ length: MAX_REELS }, () => BASE.slice()),
     got: [], val: { ...VAL }, tier: { ...TIER }, base: 1, gap: C.GAP, extraFree: 0,
+    growFrom: C.GROW_FROM, growTo: C.GROW_TO, crown: 0, rubble: C.RUBBLE,
   };
 }
 
@@ -80,6 +87,10 @@ export function applyChoice(M: Machine, id: UpgradeId): StripChange[] {
       break;
     case 'pay': M.pay *= 1.25; break;
     case 'free4': M.extraFree++; break;
+    case 'tower': M.growTo++; break;
+    case 'high': M.growFrom++; break;
+    case 'sweep': M.rubble = C.RUBBLE_LESS; break;
+    case 'crown': M.crown = 1; break;
     case 'turbo': M.gap = 0.18; break;
     case 'start': M.base = 2; break;
     case 'five': M.tier[5] = 15; break;

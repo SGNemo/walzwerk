@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { applyChoice, collapse, findWins, newMachine, rng32, Slot } from '../src/core/index.ts';
-import type { FeatureId, FreeMode, Grid, SlotEvents, SymbolId } from '../src/core/index.ts';
+import type { FreeMode, Grid, SlotEvents, SymbolId, UpgradeId } from '../src/core/index.ts';
 
 /** Rows as seen on screen, e.g. 'a b c'. Dots are stones. */
 function grid(...rows: string[]): Grid {
   const cells = rows.map((row) => row.split(/\s+/).map((s) => (s === '.' ? 'st' : s) as SymbolId));
   return cells[0]!.map((_, c) => cells.map((row) => row[c]!));
 }
-const wins = (g: Grid) => findWins(g, { cols: g.length, rows: g[0]!.length });
+const wins = (g: Grid) => findWins(g, { cols: g.length });
 
-function slotWith(features: FeatureId[], opts: { mi?: number; fx?: SlotEvents; mode?: FreeMode; strips?: SymbolId[][] } = {}) {
+function slotWith(features: UpgradeId[], opts: { mi?: number; fx?: SlotEvents; mode?: FreeMode; strips?: SymbolId[][] } = {}) {
   const M = newMachine(opts.mi ?? 0);
   for (const f of features) applyChoice(M, f);
   if (opts.strips) M.strips = opts.strips;
@@ -71,7 +71,7 @@ describe('Kaskaden', () => {
     expect(g[0]).toEqual(['e', 'wi', 'b']);
   });
   it('zahlt ohne den Ausbau nur einmal, mit Ausbau weiter', () => {
-    const run = (features: FeatureId[]) => {
+    const run = (features: UpgradeId[]) => {
       let paid = 0;
       const slot = slotWith(features, { strips: reels('b', 'b', 'b', 'b', 'b'), fx: { win: () => paid++ } });
       show(slot, grid('a a a', '. . .', '. . .'));
@@ -84,7 +84,7 @@ describe('Kaskaden', () => {
 });
 
 describe('Multiplikator', () => {
-  const mults = (features: FeatureId[]) => {
+  const mults = (features: UpgradeId[]) => {
     const seen: number[] = [], paid: number[] = [];
     const slot = slotWith(features, { strips: reels('b', 'b', 'b', 'b', 'b'), fx: { win: (_w, amount, mult) => { paid.push(amount); seen.push(mult); } } });
     show(slot, grid('a a a', '. . .', '. . .'));
@@ -158,5 +158,56 @@ describe('Freispiele', () => {
   it('ein neuer Modus passt ohne Umbau hinein', () => {
     const { seen } = freeSpins(0, { beforeSpin: (slot) => { slot.mult *= 2; return null; } });
     expect(seen.map((s) => s.mult)).toEqual([10, 20, 40]);
+  });
+});
+
+describe('Wachsende Walzen', () => {
+  const all: UpgradeId[] = ['col4', 'casc', 'row4', 'mult', 'col5', 'rage'];
+  /** Lets a round run and notes the rows. */
+  function round(extra: UpgradeId[] = [], strips?: SymbolId[][]) {
+    const heights: number[] = [], before: number[] = [];
+    let wins = 0, spins = 0;
+    const slot = slotWith([...all, ...extra], { mi: 2, ...(strips && { strips }), fx: {
+      rows: (n) => heights.push(n),
+      win(list, _a, _m, _s, hot) { if (hot) { wins++; before.push(slot.rows); expect(list[0]!.cells.every((x) => x.r < slot.rows)).toBe(true); } },
+      drop(moves) { for (const m of moves) expect(m.r).toBeLessThan(slot.rows); for (const reel of slot.grid) expect(reel).toHaveLength(slot.rows); },
+      spin(hot) { if (hot) spins++; },
+    } });
+    slot.rage = 3;
+    slot.auto = false;
+    for (let i = 0; i < 500; i++) next(slot);
+    return { slot, heights, before, wins: () => wins, spins: () => spins };
+  }
+  it('jeder Gewinn schiebt eine Reihe dazu, bis zur vollen Höhe', () => {
+    const { heights, before } = round([], reels('a', 'a', 'a', 'a', 'a'));
+    expect(heights).toEqual([5, 6, 7]);
+    expect(before.slice(0, 5)).toEqual([4, 5, 6, 7, 7]);
+  });
+  it('ohne Gewinn wächst nichts', () => {
+    expect(round([], reels('st', 'st', 'st', 'st', 'st')).heights).toEqual([]);
+  });
+  it('geht vor dem nächsten normalen Dreh auf die normale Größe zurück', () => {
+    const { slot } = round([], reels('a', 'a', 'a', 'a', 'a'));
+    expect(slot.rows).toBe(7);
+    slot.want = true;
+    next(slot);
+    expect([slot.rows, slot.grid[0]!.length, slot.hot]).toEqual([4, 4, false]);
+  });
+  it('Achte Reihe, Hoher Sockel und Gipfelspiel wirken', () => {
+    const win = reels('a', 'a', 'a', 'a', 'a');
+    expect(round(['tower'], win).heights).toEqual([5, 6, 7, 8]);
+    expect(round(['high'], win).heights).toEqual([5, 6, 7]);
+    expect(round(['high'], reels('st', 'st', 'st', 'st', 'st')).heights).toEqual([5]);
+    expect(round([], win).spins()).toBe(3);
+    expect(round(['crown'], win).spins()).toBe(4);
+  });
+  it('neue Reihen kommen oben dazu, der Rest bleibt liegen', () => {
+    const slot = slotWith(all, { mi: 2 });
+    slot.hot = true;
+    show(slot, grid('. . . . .', 'a a a b c', 'b c d e st', 'c d e st b'));
+    next(slot); // pays
+    next(slot); // grows and drops
+    expect(slot.rows).toBe(5);
+    expect(slot.grid.map((reel) => reel.slice(-2))).toEqual([['b', 'c'], ['c', 'd'], ['d', 'e'], ['e', 'st'], ['st', 'b']]);
   });
 });

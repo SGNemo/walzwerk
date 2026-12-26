@@ -2,7 +2,7 @@
 
 Ein Incremental, in dem ein winziger Slot zu einem echten modernen Slot heranwächst: Wege von links, Kaskaden, stapelnder Multiplikator, Freispiele. Jeder neue Automat bringt einen eigenen Freispiel-Modus mit. Kein Einsatz, kein Verlust.
 
-Stand: erste spielbare Version mit zwei Automaten, Upgrade-Baum, Geldziel, Speichern im Browser und Gewinn-Feier.
+Stand: erste spielbare Version mit drei Automaten, Upgrade-Baum, Geldziel, Speichern im Browser und Gewinn-Feier.
 
 ## Starten
 
@@ -16,7 +16,7 @@ npm run build:single  # alles in einer HTML-Datei, dist-single/index.html
 npm test        # Regeln und Vergleich mit dem Klickdummy
 npm run sim     # Balance: einzelne Rigs und ganze Durchläufe
 npm run sim -- --spins 0  # nur die Durchläufe, wenige Sekunden
-npm run shot    # spielt beide Automaten durch, Bilder nach shots/, braucht den Chromium von Playwright
+npm run shot    # spielt alle Automaten durch, Bilder nach shots/, braucht den Chromium von Playwright
 ```
 
 ## Was hier liegt

@@ -35,7 +35,7 @@ export interface Save {
   /** Seconds played on this machine, at speed 1. */
   time: number;
   income: number[];
-  free: { left: number; mult: number; sticky: Cell[]; sum: number } | null;
+  free: { left: number; mult: number; sticky: Cell[]; sum: number; /** Only when the reels have grown. */ rows?: number } | null;
 }
 
 const BUCKET = 10;
@@ -54,6 +54,8 @@ export class Game {
   won = false;
   /** The last machine is done and just keeps running. */
   endless = false;
+  /** The next machine only came with an update, long after the goal. */
+  late = false;
   time = 0;
   private readonly rng: Rng;
   private readonly fx: GameEvents;
@@ -72,11 +74,12 @@ export class Game {
       Object.assign(this, { mi: save.mi, coins: save.coins, earned: save.earned, bought: [...save.bought], finished: [...save.finished], won: save.won, endless: save.endless, time: save.time });
       this.income = save.income.length ? [...save.income] : [0];
       // A machine was added since this was saved: go on from here.
-      if (this.endless && this.hasNext) { this.endless = false; this.won = true; }
+      if (this.endless && this.hasNext) { this.endless = false; this.won = this.late = true; }
     }
     this.build();
     if (save?.free) {
-      const { left, mult, sticky, sum } = save.free;
+      const { left, mult, sticky, sum, rows = 0 } = save.free;
+      if (rows > this.M.rows) { this.slot.rows = Math.min(rows, this.M.growTo); this.slot.grid = spinGrid(this.M, rng, false, this.slot.rows); }
       Object.assign(this.slot, { rage: left, mult, sticky: sticky.filter((x) => x.c < this.M.cols && x.r < this.M.rows) });
       this.roundSum = sum;
     }
@@ -108,6 +111,7 @@ export class Game {
     this.slot = new Slot(this.M, this.rng, {
       ...fx,
       rage: (left) => { this.hold = C.HOLD_FREE; fx.rage?.(left); },
+      rows: (rows, full) => { if (this.slot.hot) this.hold = full ? C.HOLD_FULL : C.HOLD_GROW; fx.rows?.(rows, full); },
       win: (wins, amount, ...rest) => {
         this.coins += amount;
         this.earned += amount;
@@ -148,10 +152,12 @@ export class Game {
 
   private install(id: UpgradeId): void {
     const { M, slot } = this, { cols, rows } = M;
+    if (slot.rage === 0) slot.setRows(rows);
     const changes = applyChoice(M, id);
     const grew = M.cols !== cols || M.rows !== rows;
     if (grew) {
-      slot.grid = spinGrid(M, this.rng, false);
+      slot.rows = Math.max(slot.rows, M.rows);
+      slot.grid = spinGrid(M, this.rng, false, slot.rows);
       for (const s of slot.sticky) slot.grid[s.c]![s.r] = 'wi';
     }
     if (slot.rage === 0) slot.mult = M.base;
@@ -190,7 +196,7 @@ export class Game {
     if (!this.won || !this.hasNext) return false;
     this.finished.push(this.lastIncome);
     this.mi++;
-    this.won = false;
+    this.won = this.late = false;
     this.coins = 0;
     this.earned = 0;
     this.bought = [];
@@ -216,7 +222,7 @@ export class Game {
     return {
       v: 1, mi: this.mi, coins: this.coins, earned: this.earned, bought: [...this.bought], finished: [...this.finished],
       won: this.won, endless: this.endless, time: this.time, income: [...this.income],
-      free: slot.rage > 0 ? { left: slot.rage, mult: slot.hot ? slot.mult : this.M.base, sticky: slot.sticky.map((x) => ({ ...x })), sum: this.roundSum } : null,
+      free: slot.rage > 0 ? { left: slot.rage, mult: slot.hot ? slot.mult : this.M.base, sticky: slot.sticky.map((x) => ({ ...x })), sum: this.roundSum, ...(slot.rows > this.M.rows && { rows: slot.rows }) } : null,
     };
   }
 }
@@ -237,7 +243,8 @@ export function parseSave(text: string | null): Save | null {
       if (!treeOf(s.mi, bought).some((step) => step.nodes.some((n) => n.id === id && n.state === 'open'))) return null;
       bought.push(id);
     }
-    if (s.free && !(Number.isInteger(s.free.left) && s.free.left > 0 && s.free.left <= 99 && amount(s.free.mult) && amount(s.free.sum) && Array.isArray(s.free.sticky)
+    if (s.free && !(Number.isInteger(s.free.left) && s.free.left > 0 && s.free.left <= 99 && amount(s.free.mult) && amount(s.free.sum)
+      && (s.free.rows === undefined || (Number.isInteger(s.free.rows) && s.free.rows > 0 && s.free.rows <= 9)) && Array.isArray(s.free.sticky)
       && s.free.sticky.every((x) => Number.isInteger(x?.c) && Number.isInteger(x?.r) && x.c >= 0 && x.r >= 0))) return null;
     return s;
   } catch {

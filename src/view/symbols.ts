@@ -30,6 +30,73 @@ function corners(shape: number, s: number): Point[] {
   }
 }
 
+/** Outlines of the plant symbols: leaf, drop, berry, blossom, crown. Round shapes, no cut stones. */
+function plant(shape: number, s: number): Path2D {
+  const p = new Path2D(), round = (x: number, y: number, r: number) => { p.moveTo(x + r, y); p.arc(x, y, r, 0, 7); };
+  switch (shape) {
+    case 5: // leaf, tip to the upper right
+      p.moveTo(s * 1.12, -s * 1.12);
+      p.bezierCurveTo(s * 1.3, s * 0.35, s * 0.55, s * 1.25, -s * 0.75, s * 0.85);
+      p.lineTo(-s * 1.15, s * 1.2);
+      p.lineTo(-s * 0.88, s * 0.72);
+      p.bezierCurveTo(-s * 1.25, -s * 0.55, -s * 0.35, -s * 1.3, s * 1.12, -s * 1.12);
+      break;
+    case 6:
+      p.moveTo(0, -s * 1.42);
+      p.bezierCurveTo(s * 0.35, -s * 0.75, s * 1.02, -s * 0.25, s * 1.02, s * 0.3);
+      p.arc(0, s * 0.3, s * 1.02, 0, Math.PI);
+      p.bezierCurveTo(-s * 1.02, -s * 0.25, -s * 0.35, -s * 0.75, 0, -s * 1.42);
+      break;
+    case 7:
+      round(-s * 0.52, -s * 0.36, s * 0.68); round(s * 0.52, -s * 0.36, s * 0.68); round(0, s * 0.46, s * 0.74);
+      break;
+    case 8:
+      for (const [x, y] of ring(6, s * 0.72)) round(x, y, s * 0.52);
+      round(0, 0, s * 0.7);
+      break;
+    default:
+      p.moveTo(-s * 1.0, s * 0.95);
+      for (const [x, y] of [[-1.28, -0.7], [-0.58, -0.1], [0, -1.25], [0.58, -0.1], [1.28, -0.7], [1.0, 0.95]] as Point[]) p.lineTo(x * s, y * s);
+  }
+  p.closePath();
+  return p;
+}
+
+function drawPlant(g: CanvasRenderingContext2D, shape: number, color: string, s: number, size: number): void {
+  const p = plant(shape, s), body = g.createRadialGradient(-s * 0.35, -s * 0.5, 0, 0, 0, s * 1.5);
+  body.addColorStop(0, shade(color, 0.55)); body.addColorStop(0.45, color); body.addColorStop(1, shade(color, -0.6));
+  // Bright rim below, body on top, so that overlapping circles leave no lines inside.
+  g.shadowColor = shade(color, 0, 0.8);
+  g.shadowBlur = size * 0.13;
+  g.strokeStyle = shade(color, 0.62);
+  g.lineWidth = size * 0.045;
+  g.stroke(p);
+  g.shadowBlur = 0;
+  g.fillStyle = body;
+  g.fill(p);
+  g.lineCap = 'round';
+  g.lineWidth = Math.max(1, size * 0.016);
+  g.strokeStyle = 'rgba(255,255,255,.4)';
+  g.beginPath();
+  if (shape === 5) {
+    g.moveTo(-s * 0.95, s * 0.95); g.quadraticCurveTo(-s * 0.1, s * 0.2, s * 0.95, -s * 0.95);
+    for (const k of [-0.45, 0.05, 0.5]) { g.moveTo(k * s, -k * s + s * 0.1); g.lineTo(k * s - s * 0.12, -k * s - s * 0.5); g.moveTo(k * s, -k * s + s * 0.1); g.lineTo(k * s + s * 0.5, -k * s + s * 0.2); }
+  } else if (shape === 8) {
+    for (const [x, y] of ring(6, 1, -Math.PI / 2 + Math.PI / 6)) { g.moveTo(x * s * 0.62, y * s * 0.62); g.lineTo(x * s * 0.95, y * s * 0.95); }
+  } else if (shape === 9) {
+    g.moveTo(-s * 0.98, s * 0.6); g.lineTo(s * 0.98, s * 0.6);
+  }
+  g.stroke();
+  // Gloss from the upper left.
+  g.fillStyle = 'rgba(255,255,255,.38)';
+  g.beginPath();
+  if (shape === 7) { g.ellipse(-s * 0.72, -s * 0.66, s * 0.2, s * 0.12, -0.7, 0, 7); g.ellipse(s * 0.32, -s * 0.72, s * 0.2, s * 0.12, -0.5, 0, 7); }
+  else if (shape === 6) g.ellipse(-s * 0.5, -s * 0.12, s * 0.15, s * 0.34, 0.5, 0, 7);
+  else if (shape === 9) for (const [x, y] of [[-1.28, -0.75], [0, -1.3], [1.28, -0.75]] as Point[]) { g.moveTo(x * s, y * s); g.arc(x * s, y * s, s * 0.17, 0, 7); }
+  if (shape === 9) g.fillStyle = '#fff6cf';
+  g.fill();
+}
+
 function trace(g: CanvasRenderingContext2D, points: Point[], k = 1, dy = 0): void {
   g.beginPath();
   for (const [x, y] of points) g.lineTo(x * k, y * k + dy);
@@ -62,6 +129,13 @@ export function drawSymbol(g: CanvasRenderingContext2D, def: MachineDef, id: Sym
     ? ring(10, 1).map(([x, y], i): Point => [x * (i % 2 ? s * 0.62 : s * 1.32), y * (i % 2 ? s * 0.62 : s * 1.32)])
     : corners(id === 'wi' ? 1 : def.sym[id].shape, s);
   const ember = def.ui.look === 'ember' && isPay(id);
+
+  if (def.ui.look === 'bloom' && isPay(id)) {
+    drawPlant(g, def.sym[id].shape, color, s * 0.96, size);
+    label(g, def, id, size, value);
+    g.restore();
+    return;
+  }
 
   // Body with its own light around it.
   let body: CanvasGradient;
@@ -108,18 +182,21 @@ export function drawSymbol(g: CanvasRenderingContext2D, def: MachineDef, id: Sym
   g.lineWidth = size * 0.022;
   g.stroke();
 
-  if (isPay(id) || id === 'wi') {
-    g.font = `700 ${Math.round(size * (id === 'wi' ? 0.33 : 0.28))}px ${FONT}`;
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.lineWidth = size * 0.055;
-    g.strokeStyle = 'rgba(6,8,22,.82)';
-    g.fillStyle = '#ffffff';
-    const label = id === 'wi' ? 'J' : String(value ?? VAL[id]), y = size * (isPay(id) && def.sym[id].shape === 2 ? 0.075 : 0.012);
-    g.strokeText(label, 0, y);
-    g.fillText(label, 0, y);
-  }
+  if (isPay(id) || id === 'wi') label(g, def, id, size, value);
   g.restore();
+}
+
+function label(g: CanvasRenderingContext2D, def: MachineDef, id: PaySymbol | 'wi', size: number, value?: number): void {
+  g.font = `700 ${Math.round(size * (id === 'wi' ? 0.33 : 0.28))}px ${FONT}`;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.lineWidth = size * 0.055;
+  g.strokeStyle = 'rgba(6,8,22,.82)';
+  g.fillStyle = '#ffffff';
+  const text = id === 'wi' ? 'J' : String(value ?? VAL[id]), shape = isPay(id) ? def.sym[id].shape : -1;
+  const y = size * ({ 2: 0.075, 6: 0.09, 9: 0.1 }[shape] ?? 0.012);
+  g.strokeText(text, 0, y);
+  g.fillText(text, 0, y);
 }
 
 function canvas(px: number): [HTMLCanvasElement, CanvasRenderingContext2D] {

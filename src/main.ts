@@ -4,7 +4,7 @@ import '@fontsource/chakra-petch/latin-700.css';
 import './ui/style.css';
 import 'pixi.js/unsafe-eval'; // pages with a strict security policy forbid generated code
 import { Application } from 'pixi.js';
-import { describe, Game, rng32 } from './core/index.ts';
+import { describe, Game, MACHINES, rng32 } from './core/index.ts';
 import type { GameEvents, Save } from './core/index.ts';
 import { loadGame, loadSettings, saveGame, saveSettings } from './store.ts';
 import { dialogOpen, goalReached, intro, menu } from './ui/dialogs.ts';
@@ -20,7 +20,7 @@ await Promise.all([
 ]);
 host.append(app.canvas);
 
-// ?seed=5 replays the same spins and ?test opens the game to the playthrough script. Both start afresh and store nothing.
+// ?seed=5 replays the same spins and ?test opens the game to the playthrough script. Both start afresh and store nothing. ?test&machine=3 starts at machine 3.
 const query = new URLSearchParams(location.search), seed = Number(query.get('seed')), testing = query.has('test') || seed > 0;
 const rng = rng32(seed || crypto.getRandomValues(new Uint32Array(1))[0]!);
 
@@ -33,6 +33,7 @@ const events: GameEvents = {
   spin: (hot, stuck) => stage.onSpin(hot, stuck),
   win: (wins, amount, mult, _step, hot, cascades) => stage.onWin(wins, amount, mult, hot, cascades),
   drop: (moves) => stage.onDrop(moves),
+  rows: (rows, full) => stage.onRows(rows, full),
   rage: () => stage.onFree(),
   round: (total, party, free) => { stage.onRound(total, party, free); save(); },
   built: (id, changes, grew) => stage.onBuilt(describe(game.mi, id).title, changes, grew),
@@ -40,7 +41,8 @@ const events: GameEvents = {
 };
 const create = (from: Save | null) => { const g = new Game(rng, events, from); g.slot.auto = settings.auto; return g; };
 
-const old = testing ? null : loadGame();
+const jump = testing ? Math.min(MACHINES.length, Number(query.get('machine')) || 1) - 1 : 0;
+const old = !testing ? loadGame() : jump ? { ...new Game(rng).toSave(), mi: jump, finished: [82, 21600].slice(0, jump) } : null;
 let game = create(old);
 const stage = new Stage(app, sound, game);
 const panel = new Panel(game, (id) => {
@@ -104,6 +106,7 @@ else if (!old) intro(game, () => sound.unlock());
 
 /** Small steps keep the timing the same at every speed. */
 const STEP = 1 / 60;
+let wasTall = false;
 app.ticker.add(({ deltaMS }) => {
   const dt = Math.min(0.05, deltaMS / 1000);
   const paused = dialogOpen();
@@ -116,6 +119,9 @@ app.ticker.add(({ deltaMS }) => {
     }
     if ((unsaved += dt) > 5) save();
   }
+  // Growing reels need the height of the screen, so on a phone the tree steps aside for them.
+  const { slot, def, M } = game, tall = def.mode === 'grow' && (slot.hot || slot.rage > 0 || slot.rows > M.rows);
+  if ($('game').classList.toggle('tall', tall) !== wasTall) { wasTall = tall; app.resize(); }
   stage.update(dt, step, speed);
   panel.update();
   $<HTMLButtonElement>('spin').disabled = game.slot.phase !== 'idle' || game.slot.rage > 0;

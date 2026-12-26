@@ -59,6 +59,14 @@ export class Sound {
     this.tone(1900 + Math.random() * 500, 0.07, 'sine', 0.025);
   }
   sticky(): void { this.tone(880, 0.2, 'triangle', 0.08); this.tone(1320, 0.3, 'sine', 0.05, 0.07); }
+  /** A new row locks in: a thump below, and a note that climbs with the height. */
+  grow(row: number, full: boolean): void {
+    this.tone(120, 0.28, 'sine', 0.2, 0, 42);
+    this.tone(70, 0.16, 'sawtooth', 0.05, 0, 190);
+    this.run([row * 2 - 1, row * 2 + 1], 0.09, 0.24, 'triangle', 0.1, 0.05);
+    if (full) this.run([10, 12, 14], 0.09, 0.3, 'square', 0.05, 0.22);
+  }
+  shrink(): void { this.tone(420, 0.35, 'sine', 0.06, 0, 110); }
   free(): void { this.run([4, 6, 7, 9, 12], 0.11, 0.2, 'square', 0.045); this.tone(80, 0.9, 'sawtooth', 0.05, 0, 320); }
   party(level: number): void {
     this.run(level > 1 ? [5, 7, 9, 10, 12, 14] : [5, 7, 10, 12], 0.1, 0.22, 'square', 0.045);

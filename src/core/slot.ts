@@ -1,5 +1,5 @@
 import { C, machineDef } from './data.ts';
-import type { MachineDef } from './data.ts';
+import type { MachineDef, SymbolId } from './data.ts';
 import { FREE_MODES } from './freeModes.ts';
 import type { FreeMode } from './freeModes.ts';
 import type { Machine } from './machine.ts';
@@ -16,6 +16,8 @@ export interface SlotEvents {
   rage?(left: number): void;
   win?(wins: Win[], amount: number, mult: number, step: number, hot: boolean, cascades: boolean): void;
   drop?(moves: Move[]): void;
+  /** The reels now have this many rows. New rows are on top. `full`: they cannot grow any further. */
+  rows?(rows: number, full: boolean): void;
   end?(total: number): void;
   rageEnd?(): void;
 }
@@ -29,6 +31,10 @@ export class Slot {
   private readonly mode: FreeMode;
 
   grid: Grid;
+  /** Rows right now. More than M.rows only while the reels have grown in free spins. */
+  rows: number;
+  /** A row is added as soon as the winning symbols are gone. */
+  growing = false;
   phase: Phase = 'idle';
   /** Seconds until the next phase. */
   T = 0.5;
@@ -61,6 +67,7 @@ export class Slot {
     this.rng = rng;
     this.fx = fx;
     this.mode = mode ?? FREE_MODES[this.def.mode];
+    this.rows = M.rows;
     this.grid = spinGrid(M, rng, false);
   }
 
@@ -79,13 +86,32 @@ export class Slot {
       case 'show': this.finish(); break;
       case 'clear': {
         // Not inside the call below: without a listener its arguments would never be evaluated.
-        const moves = collapse(this.grid, this.cells, this.M, this.rng, this.hot, (c, r) => this.isSticky(c, r));
+        if (this.growing) this.setRows(this.rows + 1);
+        const moves = collapse(this.grid, this.cells, this.M, this.rng, this.fewStones, (c, r) => this.isSticky(c, r), this.rubble);
         this.fx.drop?.(moves);
         this.cells = [];
         this.enter('match', C.DROP_T);
         break;
       }
     }
+  }
+
+  private get fewStones(): boolean { return this.hot && !this.mode.rubble; }
+  private get rubble(): number { return this.hot ? this.mode.rubble?.(this) ?? 0 : 0; }
+
+  /** New rows open on top as empty cells, which the next drop fills. Fewer rows cut off the top. */
+  setRows(rows: number): void {
+    const more = rows - this.rows;
+    this.growing = false;
+    if (!more) return;
+    this.rows = rows;
+    if (more > 0) {
+      for (const reel of this.grid) reel.unshift(...Array.from({ length: more }, (): SymbolId => 'st'));
+      const fresh = this.grid.flatMap((_, c) => Array.from({ length: more }, (_x, r) => ({ c, r })));
+      this.cells = [...fresh, ...this.cells.map((x) => ({ c: x.c, r: x.r + more }))];
+    } else this.grid = this.grid.map((reel) => reel.slice(-rows));
+    if (this.hot && more > 0 && rows >= this.M.growTo) this.rage += this.M.crown;
+    this.fx.rows?.(rows, rows >= this.M.growTo);
   }
 
   private enter(phase: Phase, seconds: number): void {
@@ -103,9 +129,14 @@ export class Slot {
     if (this.hot) {
       this.rage--;
       newSticky = this.mode.beforeSpin?.(this) ?? null;
-    } else this.mult = this.M.base;
-    this.grid = spinGrid(this.M, this.rng, this.hot);
-    for (const s of this.sticky) if (this.grid[s.c] && s.r < this.M.rows) this.grid[s.c]![s.r] = 'wi';
+    } else {
+      this.mult = this.M.base;
+      this.setRows(this.M.rows);
+    }
+    if (this.growing) this.setRows(this.rows + 1); // a win without cascades
+    this.cells = [];
+    this.grid = spinGrid(this.M, this.rng, this.fewStones, this.rows, this.rubble);
+    for (const s of this.sticky) if (this.grid[s.c] && s.r < this.rows) this.grid[s.c]![s.r] = 'wi';
     if (this.hot) this.mode.afterSpin?.(this);
     this.fx.spin?.(this.hot, newSticky);
     this.enter('stop', C.STOP_T);

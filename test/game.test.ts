@@ -23,7 +23,9 @@ describe('Baum', () => {
       expect(costs).toEqual([...costs].sort((a, b) => a - b));
       expect(m.goal).toBeGreaterThan(costs.reduce((a, b) => a + b, 0));
     }
-    expect(MACHINES[1]!.tree.length).toBeGreaterThan(MACHINES[0]!.tree.length);
+    const sizes = MACHINES.map((m) => m.tree.length);
+    expect(sizes).toEqual([...sizes].sort((a, b) => a - b));
+    expect(new Set(sizes).size).toBe(sizes.length);
   });
   it('sperrt die andere Seite einer Gabelung, ohne den Stamm aufzuhalten', () => {
     const g = game();
@@ -84,14 +86,16 @@ describe('Geldziel', () => {
   });
   it('lässt den letzten Automaten nach dem Ziel weiterlaufen', () => {
     const g = game(6);
-    finish(g); g.next(); finish(g);
+    while (g.hasNext) { finish(g); g.next(); }
+    expect(g.mi).toBe(2);
+    finish(g);
     expect(g.next()).toBe(false);
     expect(g.keepOn()).toBe(true);
     const { earned } = g;
     run(g, 30);
     expect(g.won).toBe(false);
     expect(g.earned).toBeGreaterThan(earned);
-    expect(g.M.unit).toBeCloseTo(MACHINES[1]!.scale * C.TROPHY ** 2);
+    expect(g.M.unit).toBeCloseTo(MACHINES[2]!.scale * C.TROPHY ** 3);
     expect(parseSave(JSON.stringify(g.toSave()))).not.toBeNull();
   });
 });
@@ -124,6 +128,41 @@ describe('Speichern', () => {
     expect(b.slot.sticky).toEqual(g.slot.sticky);
     run(b, 30);
     expect(b.earned).toBeGreaterThan(g.earned);
+  });
+  it('merkt sich gewachsene Walzen', () => {
+    const g = game(12, {});
+    finish(g); g.next(); finish(g); g.next();
+    while (!(g.slot.rage > 0 && g.slot.rows > g.M.rows + 1)) {
+      g.tick(0.05);
+      const n = g.tree.map((s) => s.nodes[0]!).find((x) => x.state === 'open');
+      if (n) g.buy(n.id);
+    }
+    const save = parseSave(JSON.stringify(g.toSave()));
+    expect(save?.free?.rows).toBe(g.slot.rows);
+    const b = new Game(rng32(1), {}, save);
+    expect([b.slot.rows, b.slot.rage, b.earned]).toEqual([g.slot.rows, g.slot.rage, g.earned]);
+    expect(b.slot.grid.every((reel) => reel.length === g.slot.rows)).toBe(true);
+    while (b.slot.rage > 0 || b.slot.hot) b.tick(0.05);
+    expect([b.slot.rows, b.slot.grid[0]!.length]).toEqual([b.M.rows, b.M.rows]);
+  });
+  // Written by the version with two machines (pull request 2).
+  const old = { v: 1, coins: 5000, earned: 2e6, finished: [80], time: 600, income: [0, 90000, 70000], free: null };
+  const full = ['col4', 'polish', 'casc', 'gild', 'mult', 'col5', 'five', 'rage', 'gold', 'free4', 'star', 'row4'];
+  it('liest Stände der Version mit zwei Automaten', () => {
+    const mid = parseSave(JSON.stringify({ ...old, mi: 1, earned: 1e5, bought: full.slice(0, 8), won: false, endless: false, free: { left: 2, mult: 1, sticky: [{ c: 3, r: 1 }], sum: 700 } }));
+    const g = new Game(rng32(2), {}, mid);
+    expect(g).toMatchObject({ mi: 1, won: false, earned: 1e5 });
+    expect(g.slot).toMatchObject({ rage: 2, rows: 3, sticky: [{ c: 3, r: 1 }] });
+    run(g, 20);
+    expect(g.earned).toBeGreaterThan(1e5);
+  });
+  it.each([[true, false], [false, true]])('führt von dort zu Automat 3 (won %s, endless %s)', (won, endless) => {
+    const g = new Game(rng32(2), {}, parseSave(JSON.stringify({ ...old, mi: 1, bought: full, won, endless })));
+    expect(g).toMatchObject({ won: true, endless: false, late: endless });
+    expect(g.next()).toBe(true);
+    expect(g).toMatchObject({ mi: 2, coins: 0, earned: 0, late: false, trophies: 2 });
+    run(g, 30);
+    expect(g.earned).toBeGreaterThan(0);
   });
   it('fängt bei kaputten Daten neu an', () => {
     const ok = game().toSave();

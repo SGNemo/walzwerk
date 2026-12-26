@@ -80,7 +80,7 @@ it.each([0, 1])('Automat %# läuft auch ohne Zuhörer gleich', (mi) => {
 it('Zahlen, Texte und Farben gleichen dem Dummy', () => {
   expect(COST).toEqual(dummy.COST);
   expect(FEATURES).toEqual(dummy.FEATURES);
-  for (const [i, m] of MACHINES.entries()) {
+  for (const [i, m] of MACHINES.slice(0, 2).entries()) { // the dummy has no third machine
     const { boss: _boss, ui: _ui, ...ref } = dummy.MACHINES[i]; // the look has moved on
     expect(m).toMatchObject(ref);
     expect(RIGS.slice(0, dummy.RIGS.length).map((r) => [r.id, r.title(m.sym), r.text(m.sym)])).toEqual(dummy.RIGS.map((r: any) => [r.id, r.title(m.sym), r.text(m.sym)]));

@@ -55,6 +55,11 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .node.shut .price { color: var(--dim); }
 @keyframes ready { to { box-shadow: 0 0 30px rgba(255, 211, 92, .8); } }
 
+/* Growing reels take the place of the tree where it lies below them. It keeps its scroll position. */
+@media (max-aspect-ratio: 1/1), (max-width: 819px) and (min-height: 481px) {
+  .tall #tree { height: 0; padding-block: 0; border: 0; overflow: hidden; visibility: hidden; }
+}
+
 #bar { display: flex; gap: 8px; padding: 6px 14px 12px; }
 #bar button { flex: 1 1 auto; min-height: 46px; padding: 0 8px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--panel); font-size: 15px; font-weight: 600; white-space: nowrap; }
 #bar button[aria-pressed='true'] { border-color: rgb(var(--tint)); color: rgb(var(--tint)); }

@@ -31,6 +31,7 @@ const mix = (a: number, b: number, k: number) => {
 };
 
 const BULBS = 44;
+const STILL = { from: 0, t: 1, d: 1, wait: 0, gone: 0, pulse: 0 };
 
 /** Draws the running machine with cash and celebrations. Reads the game, never changes it. */
 export class Stage {
@@ -58,6 +59,8 @@ export class Stage {
   private readonly side = this.words(15, '#a9b2d3');
   private readonly mult = this.words(38, '#ffffff');
   private readonly sum = this.words(32, '#ffffff');
+  /** Rows and ways while the reels grow. */
+  private readonly height = this.words(16, '#ffffff');
 
   private cells: CellView[][] = [];
   private turns: (Turn | null)[] = [];
@@ -65,6 +68,13 @@ export class Stage {
   /** Where the reels are, and where the frame is on its way there. */
   private box = { x: 0, y: 0, w: 0, h: 0 };
   private shown = { x: 0, y: 0, w: 0, h: 0 };
+  /** The reels follow the frame. Off while the frame gets more reels, because they start at their final place then. */
+  private tied = true;
+  /** 1 to 0: light on the newest row. */
+  private rowGlow = 0;
+  private fresh = 0;
+  /** How far the leaf beside each row has come out, 0 to 1. */
+  private leaves: number[] = [];
   private wins: { cells: Cell[]; color: string }[] = [];
   private winTime = 0;
   private now = 0;
@@ -80,6 +90,7 @@ export class Stage {
   private roundSum = 0;
   private lastMult = 1;
   private stars = 0;
+  private sumRoom = 200;
   calm = false;
 
   constructor(app: Application, sound: Sound, game: Game) {
@@ -104,7 +115,7 @@ export class Stage {
       this.bulbs.push(s);
       chain.addChild(s);
     }
-    this.world.addChild(...this.lights, this.frame, this.clip, this.reels, chain, this.side, this.cash, this.mult, this.sum, this.fx.root, this.banner.root);
+    this.world.addChild(...this.lights, this.frame, this.clip, this.reels, chain, this.side, this.cash, this.mult, this.sum, this.height, this.fx.root, this.banner.root);
     this.flash.blendMode = 'add';
     this.world.addChildAt(this.flash, this.world.children.indexOf(this.fx.root));
     app.stage.addChild(this.world);
@@ -132,16 +143,16 @@ export class Stage {
   }
 
   layout(): void {
-    const { width, height } = this.app.screen, { M, def } = this.game;
+    const { width, height } = this.app.screen, { M, def, slot } = this.game, { rows } = slot;
     // On short screens the numbers around the reels make room.
     const small = Math.min(1, Math.max(0.62, height / 380)), head = 84 * small, foot = 62 * small;
-    const cell = Math.max(22, Math.floor(Math.min((width - 36) / M.cols, (height - head - foot - 18) / M.rows, 150)));
-    const w = cell * M.cols, h = cell * M.rows;
+    const cell = Math.max(22, Math.floor(Math.min((width - (def.ui.look === 'bloom' ? 66 : 36)) / M.cols, (height - head - foot - 18) / rows, 150)));
+    const w = cell * M.cols, h = cell * rows;
     this.cell = cell;
     this.box = { x: (width - w) / 2, y: head + 6 + Math.max(0, (height - head - foot - 12 - h) / 2), w, h };
     if (!this.shown.w) this.shown = { ...this.box };
-    this.reels.position.set(this.box.x, this.box.y);
-    this.clip.clear().roundRect(this.box.x - 6, this.box.y - 6, w + 12, h + 12, 14).fill('#ffffff');
+    this.tied = this.cells.length === M.cols || !this.cells.length;
+    this.placeReels();
 
     const mid = width / 2;
     this.cash.position.set(mid, this.box.y - 60 * small);
@@ -153,21 +164,37 @@ export class Stage {
     this.mult.anchor.set(0, 0.5);
     this.mult.position.set(mid - half, line);
     this.sum.position.set(mid, line);
+    this.height.anchor.set(1, 0.5);
+    this.height.style.fontSize = 16 * Math.max(0.85, small);
+    this.height.style.align = 'right';
+    this.height.position.set(mid + half, line);
+    this.sumRoom = half * 2 - 212;
     this.banner.place(mid, this.box.y + h / 2, width, h);
 
     const old = this.symbols;
     this.symbols = symbolTextures(def, cell, this.app.renderer.resolution, M.val);
     this.clearTurns();
+    const before = this.cells;
     for (const c of [this.glows, this.faces]) c.removeChildren().forEach((x) => x.destroy());
-    this.cells = Array.from({ length: M.cols }, (_, c) => Array.from({ length: M.rows }, (_, r): CellView => {
+    this.cells = Array.from({ length: M.cols }, (_, c) => Array.from({ length: rows }, (_, r): CellView => {
       const glow = this.glows.addChild(new Sprite(this.tex.glow)), sprite = this.faces.addChild(new Sprite());
       glow.anchor.set(0.5);
       sprite.anchor.set(0.5);
-      return { sprite, glow, id: this.game.slot.grid[c]?.[r] ?? 'st', from: 0, t: 1, d: 1, wait: 0, gone: 0, pulse: 0 };
+      // Rows come and go on top, so whatever moves is found again counted from below.
+      const { from, t, d, wait, gone, pulse } = before.length === M.cols ? before[c]!.at(r - rows) ?? STILL : STILL;
+      return { sprite, glow, id: slot.grid[c]?.[r] ?? 'st', from, t, d, wait, gone, pulse };
     }));
     this.paint();
     this.paintSticky();
     if (old) for (const t of Object.values(old)) t.destroy(true);
+  }
+
+  /** Puts the reels into the frame as it is right now, standing on its lower edge. */
+  private placeReels(): void {
+    const b = this.box, s = this.tied ? this.shown : b, zoom = s.w / b.w;
+    this.reels.scale.set(zoom);
+    this.reels.position.set(s.x, s.y + s.h - b.h * zoom);
+    this.clip.clear().roundRect(s.x - 6, s.y - 6, s.w + 12, s.h + 12, 14).fill('#ffffff');
   }
 
   private clearTurns(): void {
@@ -203,13 +230,13 @@ export class Stage {
   /** All symbols drop in from above, after the machine has grown. */
   private fillIn(): void {
     this.readGrid();
-    this.cells.forEach((reel, c) => reel.forEach((x, r) => { x.from = this.game.M.rows + 1; x.t = 0; x.wait = c * 0.06 + (reel.length - r) * 0.03; x.d = 0.4; }));
+    this.cells.forEach((reel, c) => reel.forEach((x, r) => { x.from = reel.length + 1; x.t = 0; x.wait = c * 0.06 + (reel.length - r) * 0.03; x.d = 0.4; }));
   }
 
   // --- what the game reports ---
 
   onSpin(hot: boolean, stuck: Cell | null): void {
-    const { rows, cols, strips } = this.game.M;
+    const { cols, strips } = this.game.M, { rows } = this.game.slot;
     this.wins = [];
     if (!hot) { this.roundSum = this.shownSum = 0; }
     this.stars = 0;
@@ -259,7 +286,8 @@ export class Stage {
     this.multBump = 1;
     this.lastMult = mult;
     if (mult >= 3) this.kick(1 + mult * 0.7);
-    if (top.n >= 5) this.banner.show('Fünf Walzen!', '#ffffff', { rank: 0, seconds: 0.75 });
+    // Grown reels hit five nearly every time, and there the height is the star.
+    if (top.n >= 5 && !(hot && def.mode === 'grow')) this.banner.show('Fünf Walzen!', '#ffffff', { rank: 0, seconds: 0.75 });
     this.sound.win(mult, hot);
   }
 
@@ -270,9 +298,31 @@ export class Stage {
       const x = this.cells[m.c]![m.r]!;
       x.from = m.r - m.from;
       x.t = 0;
-      x.wait = 0;
+      x.wait = this.fresh ? 0.14 : 0; // the new row opens first
       x.d = C.DROP_T;
     }
+    this.fresh = 0;
+  }
+
+  /** The reels are now this high. New rows are on top. */
+  onRows(rows: number, full: boolean): void {
+    const more = rows - (this.cells[0]?.length ?? rows), { ui } = this.game.def;
+    this.layout();
+    this.wins = [];
+    if (more <= 0) { this.sound.shrink(); return; }
+    this.fresh = more;
+    this.rowGlow = 1;
+    this.sound.grow(rows - C.GROW_FROM, full);
+    this.kick(full ? 17 : 8 + rows - C.GROW_FROM);
+    this.light(full ? 0.6 : 0.28);
+    const { x, y, w, h } = this.shown, hot = rgb(ui.hot), tint = rgb(ui.tint);
+    for (let i = 0; i <= 10; i++) this.fx.burst({ x: x + (w * i) / 10, y }, i % 2 ? hot : tint, full ? 9 : 5, full ? 1.5 : 0.9);
+    for (const side of [x - 8, x + w + 8]) for (let i = 0; i < 5; i++) this.fx.burst({ x: side, y: y + (h * i) / 5 }, tint, 3, 0.7);
+    if (full) {
+      this.banner.show('Volle Höhe!', hot, { rank: 3, seconds: C.HOLD_FULL + 0.15 });
+      this.fx.burst(this.middle, hot, 80, 2.2);
+      if (this.game.M.crown) this.fx.float({ x: this.middle.x, y: this.box.y + this.box.h * 0.72 }, '+ 1 Freispiel', '#ffd35c', 30);
+    } else this.fx.float({ x: this.middle.x, y: this.box.y + this.cell * 0.5 + 26 }, `${rows} Reihen!`, '#ffffff', 34);
   }
 
   onFree(): void {
@@ -315,7 +365,7 @@ export class Stage {
     }
     changes.forEach(({ c, s, dir }) => {
       if (c >= this.game.M.cols) return;
-      const look = lookOf(this.game.def, s), p = this.at(c, dir === 'in' ? 0 : this.game.M.rows - 1);
+      const look = lookOf(this.game.def, s), p = this.at(c, dir === 'in' ? 0 : this.game.slot.rows - 1);
       this.fx.float(p, (dir === 'in' ? '+ ' : '− ') + look.name, s === 'st' ? '#c2cbe6' : look.color, 19);
       this.fx.burst(p, look.color, 14);
     });
@@ -324,7 +374,8 @@ export class Stage {
   onGoal(): void {
     const { width, height } = this.app.screen;
     this.banner.show('Geldziel geschafft!', '#ffd35c', { rank: 9, seconds: 2.4 });
-    for (let i = 0; i < 3; i++) setTimeout(() => this.fx.fountain({ x: width / 2, y: height + 10 }, width, height, 70), i * 380);
+    // The very last goal gets twice the coins.
+    for (let i = 0; i < (this.game.hasNext ? 3 : 6); i++) setTimeout(() => this.fx.fountain({ x: width / 2, y: height + 10 }, width, height, 70), i * 380);
     this.light(0.8);
     this.kick(16);
     this.sound.goal();
@@ -349,7 +400,7 @@ export class Stage {
 
     this.drawBack(dt, tone);
     this.moveReels(step);
-    this.drawFrame(dt, tone);
+    this.drawFrame(dt, tone, speed);
     this.drawWins(step);
     this.drawNumbers(dt);
     this.fx.update(dt, speed);
@@ -372,7 +423,7 @@ export class Stage {
       s.tint = tone;
       s.alpha = 0.09 + this.heat * 0.13 + this.freeLook * 0.05;
     });
-    const rate = (this.game.def.ui.look === 'ember' ? 16 : 8) + this.heat * 60;
+    const rate = (this.game.def.ui.look === 'gem' ? 8 : 16) + this.heat * 60;
     if (Math.random() < rate * dt) this.fx.dust({ x: Math.random() * width, y: height * (0.35 + Math.random() * 0.7) }, tone, 40 + this.heat * 130);
   }
 
@@ -442,9 +493,10 @@ export class Stage {
     });
   }
 
-  private drawFrame(dt: number, tone: number): void {
-    const s = this.shown, b = this.box, k = Math.min(1, dt * 11), { ui } = this.game.def;
+  private drawFrame(dt: number, tone: number, speed: number): void {
+    const s = this.shown, b = this.box, k = Math.min(1, dt * 11 * Math.max(1, speed * 0.8)), { ui } = this.game.def;
     for (const key of ['x', 'y', 'w', 'h'] as const) s[key] = Math.abs(b[key] - s[key]) < 0.5 ? b[key] : s[key] + (b[key] - s[key]) * k;
+    this.placeReels();
     const beat = 1 + this.heat * 0.9 + (this.wins.length ? 0.5 : 0), g = this.frame.clear();
     const rect = (grow: number, radius: number) => g.roundRect(s.x - 8 - grow, s.y - 8 - grow, s.w + 16 + grow * 2, s.h + 16 + grow * 2, radius);
     for (const [width, alpha] of [[34, 0.035], [22, 0.05], [12, 0.09]] as const) rect(4, 22).stroke({ color: tone, width, alpha: Math.min(0.5, alpha * beat) });
@@ -455,6 +507,11 @@ export class Stage {
     }
     // Reel 1 decides about every win, so it carries the light.
     g.roundRect(s.x + 2, s.y - 2, w - 4, s.h + 4, 8).fill({ color: tone, alpha: 0.07 + this.heat * 0.06 });
+
+    this.rowGlow = Math.max(0, this.rowGlow - dt * 1.7 * speed);
+    const row = s.h / this.game.slot.rows;
+    if (this.rowGlow > 0) g.roundRect(s.x, s.y - 2, s.w, row, 8).fill({ color: '#ffffff', alpha: this.rowGlow * 0.55 });
+    if (ui.look === 'bloom') this.drawLeaves(dt * speed, row);
 
     // Running lights on the frame.
     const x = s.x - 8, y = s.y - 8, W = s.w + 16, H = s.h + 16, around = 2 * (W + H), run = this.now * (3 + this.heat * 10 + this.freeLook * 8);
@@ -468,6 +525,23 @@ export class Stage {
       bulb.tint = this.wins.length ? 0xffe08a : tone;
       bulb.alpha = 0.25 + on * 0.75;
       bulb.setSize(9 + on * 9);
+    });
+  }
+
+  /** One pair of leaves per row beside the frame, so the height shows from afar. */
+  private drawLeaves(dt: number, row: number): void {
+    const s = this.shown, g = this.frame, { rows } = this.game.slot, { ui } = this.game.def, room = Math.min(30, row * 0.6, s.x - 16);
+    while (this.leaves.length < rows) this.leaves.push(0);
+    this.leaves = this.leaves.map((x, i) => Math.min(1, Math.max(0, x + (i < rows ? 3 : -5) * dt)));
+    this.leaves.forEach((open, i) => {
+      const long = room * overshoot(open), y = s.y + s.h - (i + 0.35) * row, extra = i >= this.game.M.rows;
+      if (long < 2) return;
+      for (const side of [-1, 1]) {
+        const x = side < 0 ? s.x - 9 : s.x + s.w + 9, sway = Math.sin(this.now * 1.7 + i * 1.3) * 2, tip = { x: x + side * long, y: y - long * 0.55 + sway };
+        g.moveTo(x, y).quadraticCurveTo(x + side * long * 0.25, y - long * 0.75, tip.x, tip.y).quadraticCurveTo(x + side * long * 0.85, y + long * 0.2, x, y)
+          .fill({ color: rgb(extra ? ui.hot : ui.tint), alpha: 0.85 });
+        g.moveTo(x, y).lineTo(tip.x, tip.y).stroke({ color: '#ffffff', width: 1, alpha: 0.4 });
+      }
     });
   }
 
@@ -507,6 +581,14 @@ export class Stage {
     this.shownSum = go(this.shownSum, this.roundSum, 9);
     this.sum.visible = this.shownSum >= 1;
     set(this.sum, '+' + money(this.shownSum));
+    this.sum.scale.set(1);
+    this.height.visible = game.def.mode === 'grow' && on;
+    if (this.height.visible) {
+      set(this.height, `${slot.rows} Reihen\n${money(slot.rows ** M.cols)} Wege`);
+      this.height.style.fill = rgb(game.def.ui.hot);
+      this.height.scale.set(1 + this.rowGlow * 0.12);
+      this.sum.scale.set(Math.min(1, this.sumRoom / this.sum.width));
+    }
     this.sum.style.fill = slot.hot ? rgb(game.def.ui.hot) : '#ffffff';
 
     this.multBump = Math.max(0, this.multBump - dt * 4);

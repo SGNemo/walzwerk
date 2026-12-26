@@ -25,6 +25,9 @@ if (!Number.isInteger(spins) || (spins !== 0 && spins < 1000)) throw new Error('
 if (!Number.isInteger(runs) || runs < 0) throw new Error('--runs muss eine ganze Zahl ab 0 sein');
 if (!Number.isInteger(seed) || seed < 1) throw new Error('--seed muss eine ganze Zahl ab 1 sein');
 
+/** Rigs that only do something on growing reels. */
+const GROW_ONLY: readonly RigId[] = ['high', 'crown', 'sweep'];
+
 /** Each worker takes the next job when it is done with one. */
 async function runAll<R>(list: (Job | PlayJob)[]): Promise<R[]> {
   const out: R[] = [];
@@ -51,7 +54,8 @@ if (runs) await playReport();
 
 /** Every rig alone on the fully built machine, against the prototype. */
 async function rigReport() {
-  const jobs: Job[] = MACHINES.flatMap((_, mi) => [null, ...RIGS.map((r) => r.id)].map((rig) => ({ mi, rig, spins, seed })));
+  const rigsOf = (mi: number) => RIGS.filter((r) => MACHINES[mi]!.mode === 'grow' || !GROW_ONLY.includes(r.id));
+  const jobs: Job[] = MACHINES.flatMap((_, mi) => [null, ...rigsOf(mi).map((r) => r.id)].map((rig) => ({ mi, rig, spins, seed })));
   const results = await runAll<Result>(jobs);
   const notes: string[] = [];
   console.log(`${spins.toLocaleString('de-DE')} Drehs je Messung, Seed ${seed}, alle Automaten voll ausgebaut`);
@@ -66,7 +70,7 @@ async function rigReport() {
     if (Math.abs(base.freeEvery - CONCEPT.freeEvery) > 1) notes.push(`${label}: Freispiele alle ${base.freeEvery.toFixed(1)} Drehs statt etwa ${CONCEPT.freeEvery}`);
 
     console.log('  Rig                    Plus            Konzept');
-    const rows = RIGS.map((r) => {
+    const rows = rigsOf(mi).map((r) => {
       const x = of(r.id), ratio = x.perSpin / base.perSpin;
       return { r, plus: (ratio - 1) * 100, error: 200 * ratio * Math.hypot(x.error / x.perSpin, base.error / base.perSpin) };
     }).sort((x, y) => y.plus - x.plus);

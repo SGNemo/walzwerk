@@ -13,6 +13,7 @@ export const idsOf = (step: Step): readonly UpgradeId[] => ('fork' in step ? ste
 export function describe(mi: number, id: UpgradeId): { title: string; text: string } {
   const def = machineDef(mi);
   if (id === 'free4') return { title: 'Viertes Freispiel', text: 'Drei Sterne geben vier statt drei Freispiele.' };
+  if (id === 'tower') return { title: 'Achte Reihe', text: 'In Freispielen wachsen die Walzen bis auf acht statt sieben Reihen.' };
   const rig = RIGS.find((r) => r.id === id);
   if (rig) return { title: rig.title(def.sym), text: rig.text(def.sym) };
   const f = FEATURES.find((x) => x.id === id);

@@ -95,6 +95,35 @@ Neue Rigs gegenüber dem Dummy: Turbo (kaum Pause zwischen Drehs), Heißer Start
 
 **Einkommen fertiger Automaten:** Automat 1 zahlt auf Automat 2 rund 8 pro Sekunde. Der erste Kauf kommt damit nach 22 statt 25 Sekunden, das Ziel nach 7:32 statt 7:41 Minuten. Am Anfang spürbar, später egal.
 
+## Automat 3 „Wildwuchs" in Zahlen
+
+Freispiel-Modus „Wachsende Walzen": Jeder Gewinn im Freispiel schiebt oben eine Reihe dazu, von vier bis auf sieben, mit dem letzten Ausbau bis auf acht. Vor dem nächsten normalen Dreh geht es zurück auf vier.
+
+Gemessen wie oben, 25.600 Spiele, alle 64 Rig-Kombinationen.
+
+| Was | Automat 3 (Wildwuchs) |
+| --- | --- |
+| Geldziel | 1 Milliarde |
+| Käufe im Baum | 14, davon 6 Gabelungen |
+| Abstand zwischen zwei Käufen | 15 bis 44 Sekunden |
+| Zeit bis zum Ziel, Median | 7:55 |
+| Zeit bis zum Ziel, 8 von 10 Spielen | 6:28 bis 9:22 |
+
+| Gabelung | Vorteil links |
+| --- | --- |
+| Blatt stapeln / Turbo | −3,3 % (−9,2 bis +2,4) |
+| Mehr Krone / Joker rein | −0,1 % (−5,3 bis +3,6) |
+| Stein raus / Auszahlung hoch | +0,3 % (−2,0 bis +3,5) |
+| Blatt veredeln / Volle Breite | −2,2 % (−7,1 bis +1,7) |
+| Hoher Sockel / Gipfelspiel | +1,6 % (−1,1 bis +4,3) |
+| Freie Bahn / Krone veredeln | +0,4 % (−2,6 bis +3,5) |
+
+Keine Seite lag in jeder Kombination vorn.
+
+**Ausreißer.** Ohne Gegenmittel enden die Kaskaden bei acht Reihen fast nie. Deshalb fällt in gewachsenen Walzen mit 18 % Chance ein Stein statt eines Symbols (`RUBBLE`), und der zweite Zug bei Steinen entfällt in diesem Modus. Damit zahlt eine Runde in 99 von 100 Fällen höchstens rund das Sechs- bis Siebenfache des Schnitts. Die volle Höhe erreichen etwa drei von vier Runden.
+
+Das Einkommen der Automaten 1 und 2 ist hier kaum spürbar: Der erste Kauf kommt nur rund eine Sekunde früher.
+
 ## Rückmeldungen aus den Tests
 
 - Risiko nervt, blindes Glück wirkt unkontrollierbar.
@@ -122,7 +151,7 @@ TypeScript, Vite und PixiJS. Die Spiellogik ist ein reines Modul ohne Grafik, da
 
 ## Erster Prototyp
 
-- Drei Automaten, jeder mit Geldziel und eigenem Freispiel-Modus. Gebaut sind Automat 1 und 2.
+- Drei Automaten, jeder mit Geldziel und eigenem Freispiel-Modus. Alle drei sind gebaut.
 - Baum mit Ausbau und Rigs, der nach jedem Ziel wächst.
 - Speichern im Browser.
 - Nicht drin: Offline-Gewinn, Shop, Story.

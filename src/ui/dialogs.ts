@@ -43,17 +43,19 @@ export function menu(game: Game, stored: boolean, restart: () => void): void {
 }
 
 export function goalReached(game: Game, go: () => void): void {
-  const next = MACHINES[game.mi + 1], took = `„${game.def.name}“ geknackt in ${clock(game.time)}, auf Tempo ×1 gerechnet.`;
+  const next = MACHINES[game.mi + 1], took = game.late ? `„${game.def.name}“ hattest du schon geknackt, jetzt ist der nächste Automat fertig.` : `„${game.def.name}“ geknackt in ${clock(game.time)}, auf Tempo ×1 gerechnet.`;
   if (next) {
-    open('Geldziel geschafft!', [
+    open(game.late ? 'Ein neuer Automat ist da!' : 'Geldziel geschafft!', [
       p(took),
       p(`Ab jetzt zahlt jeder Gewinn dauerhaft ${plus} mehr, und „${game.def.name}“ zahlt nebenher weiter in deine Kasse.`),
       p(`Der nächste Automat heißt „${next.name}“. Er fängt klein an, hat aber einen größeren Baum und eigene Freispiele: ${next.free}.`),
     ], [{ text: `Weiter zu „${next.name}“`, kind: 'main', run: go }], true);
   } else {
-    open('Alle Automaten geschafft!', [
+    const names = MACHINES.map((m) => `„${m.name}“`);
+    open('Alle Automaten geknackt!', [
       p(took),
-      p(`Weiter geht die erste Version noch nicht, Automat ${game.mi + 2} ist noch nicht gebaut. Du kannst hier weiterdrehen, mit ${plus} mehr auf jeden Gewinn.`),
+      p(`${names.slice(0, -1).join(', ')} und ${names.at(-1)}: Du hast sie alle. Das ist das Ende dieser Version.`),
+      p(`Wenn du magst, dreh hier einfach weiter, mit ${plus} mehr auf jeden Gewinn.`),
     ], [{ text: 'Weiterdrehen', kind: 'main', run: go }], true);
   }
 }
