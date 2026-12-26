@@ -2,9 +2,9 @@ from common import *
 
 GOLD = dict(color='#ffc640', metal=1, rough=.17)
 def setup():
-    reset(); camera(2.36)
+    reset(); bpy.context.scene.view_settings.view_transform = 'Standard'; camera(2.36)
     world('#5a2410', '#ffd9a6', '#fff4e6', .8, '#ffffff', .2)
-    light((-3.5, 4.5, 6), 420, '#fff3e0', 3)
+    light((0, 1, 11), 200, '#ffe6c8', 6).visible_glossy = False; light((-3.5, 4.5, 6), 330, '#fff3e0', 3)
     light((4, 1, 4), 160, '#ffb070', 1.2, size_y=4)
     light((0, -5, 3), 120, '#ff5a20', 3)
 
@@ -59,7 +59,7 @@ def bell():
     join_empty(o, (0, -.04, 0), (.3, 0, -.2), 1.03)
 
 def seven():
-    f1, f2 = mat('#ff5a00', glow='#ff3c00', glow_s=1.3, rough=.5), mat('#ffc020', glow='#ffa000', glow_s=1.5, rough=.5)
+    f1, f2 = mat('#ff5a00', glow='#ff4a00', glow_s=.8, rough=.5), mat('#ffc020', glow='#ffb000', glow_s=.8, rough=.5)
     for x, h, w, r in ((-.72, 1.25, .26, .2), (-.42, 1.7, .3, .08), (0, 1.95, .34, 0), (.42, 1.75, .3, -.06), (.74, 1.3, .26, -.2)):
         flame(f1, h, w, (x, -.95, -.5), .16 if x < .1 else -.16, r); flame(f2, h * .66, w * .62, (x, -.93, -.3), .14 if x < .1 else -.14, r)
     k = dict(align='CENTER', scale=(1.12, 1, 1))
@@ -81,7 +81,7 @@ def joker():
     banner('JOKER', -.6, .5)
 
 def star_():
-    lava = mat('#ff7a00', glow='#ff4a00', glow_s=1.6, rough=.4)
+    lava = mat('#ff7a00', glow='#ff5200', glow_s=.9, rough=.4)
     prism(mat(**GOLD), star(5, 1.12, .52), .26, .09, loc=(0, .1, 0))
     prism(lava, star(5, .84, .5), .36, .05, loc=(0, .1, 0))
     # raised facets

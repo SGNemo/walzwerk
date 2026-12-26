@@ -296,3 +296,33 @@ def run(models, prefix, setup, size=288):
         if want and name not in want: continue
         setup(); r = build() or {}
         render(f'{prefix}/{name}', r.get('w', size), r.get('h'))
+
+
+def plate(material, outlines, depth=.2, bevel=.04, loc=(0, 0, 0), res=4):
+    """Flat shape with holes: the first outline is the edge, all others are cut out."""
+    cu = bpy.data.curves.new('p', 'CURVE'); cu.dimensions = '2D'; cu.fill_mode = 'BOTH'; cu.extrude = depth / 2; cu.bevel_depth = bevel; cu.bevel_resolution = res; cu.offset = -bevel
+    for pts in outlines:
+        sp = cu.splines.new('POLY'); sp.points.add(len(pts) - 1); sp.use_cyclic_u = True
+        for p, (x, y) in zip(sp.points, pts): p.co = (x, y, 0, 1)
+    o = bpy.data.objects.new('p', cu); bpy.context.collection.objects.link(o); cu.materials.append(material); o.location = loc
+    return o
+
+
+def rrect(x0, y0, x1, y1, r=.1, n=8):
+    out = []
+    for cx, cy, a in ((x1 - r, y1 - r, 0), (x0 + r, y1 - r, 90), (x0 + r, y0 + r, 180), (x1 - r, y0 + r, 270)):
+        out += [(cx + r * cos(math.radians(a + 90 * k / n)), cy + r * sin(math.radians(a + 90 * k / n))) for k in range(n + 1)]
+    return out
+
+
+def loop(material, pts, r=.05, z=0):
+    """Round bar along a closed outline."""
+    cu = bpy.data.curves.new('l', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = r; cu.bevel_resolution = 5
+    sp = cu.splines.new('POLY'); sp.points.add(len(pts) - 1); sp.use_cyclic_u = True
+    for p, (x, y) in zip(sp.points, pts): p.co = (x, y, z, 1)
+    o = bpy.data.objects.new('l', cu); bpy.context.collection.objects.link(o); cu.materials.append(material)
+    return o
+
+
+def size_of(o):
+    bpy.context.view_layer.update(); return o.dimensions
