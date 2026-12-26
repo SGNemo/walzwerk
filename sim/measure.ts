@@ -1,39 +1,43 @@
-import { applyChoice, FEATURES, newMachine, rng32, Slot } from '../src/core/index.ts';
-import type { RigId } from '../src/core/index.ts';
+import { rng32, slotDef } from '../src/core/index.ts';
+import type { Levels } from '../src/core/index.ts';
 
-export interface Job { mi: number; rig: RigId | null; spins: number; seed: number }
-export interface Result { perSpin: number; error: number; freeShare: number; freeEvery: number }
+export interface Job { kind: 'measure'; slot: number; levels: Levels; seconds: number; seed: number }
+export interface Result {
+  /** Paid out per stake, without the permanent bonus, and its standard error. */
+  back: number; error: number;
+  /** Net winnings per second, in stakes of the lowest level. */
+  perSecond: number;
+  /** Paid spins with a win. */
+  hits: number;
+  freeShare: number;
+  /** Paid spins from one free spin round to the next. */
+  freeEvery: number;
+  /** Average and highest payout of one free spin round, in stakes. */
+  freePay: number; freeMax: number;
+  spinSeconds: number;
+  /** Highest payout of a round, in stakes. */
+  max: number;
+}
 
-const RUNS = 4, BLOCKS = 10;
-
-/** Plays the fully built machine. Free spins belong to the paid spin that won them. */
-export function measure({ mi, rig, spins, seed }: Job): Result {
-  const perBlock = Math.max(1, Math.round(spins / RUNS / BLOCKS));
-  const means: number[] = [];
-  let total = 0, free = 0, played = 0, triggers = 0;
-  for (let run = 1; run <= RUNS; run++) {
-    const M = newMachine(mi);
-    for (const f of FEATURES) applyChoice(M, f.id);
-    if (rig) applyChoice(M, rig);
-    let block = 0, n = 0;
-    const slot = new Slot(M, rng32(seed * run), {
-      spin(hot) {
-        if (hot) return;
-        if (n > 0 && n % perBlock === 0) { means.push(block / perBlock); block = 0; }
-        n++;
-      },
-      win(_wins, amount, _mult, _step, hot) {
-        const value = amount / M.unit;
-        block += value;
-        total += value;
-        if (hot) free += value;
-      },
-    });
-    while (means.length < run * BLOCKS) slot.tick(0.5);
-    played += n - 1; // the last one only closed the block
-    triggers += slot.rages;
+/** Plays a slot with a fixed build at its highest stake for so many seconds of game time. */
+export function measure({ slot: index, levels, seconds, seed }: Job): Result {
+  const def = slotDef(index), build = def.build(levels), stake = build.stakes.at(-1)!;
+  let spins = 0, sum = 0, squares = 0, wins = 0, free = 0, frees = 0, freeMax = 0, max = 0, time = 0;
+  const slot = def.create(build, rng32(seed), {
+    bet: () => { spins++; return true; },
+    payOut: (multiple) => Math.max(1, Math.round(multiple * stake)),
+    summary: (total) => { free += total; frees++; freeMax = Math.max(freeMax, total / stake); },
+    round: (total) => { const x = total / stake; sum += x; squares += x * x; if (x) wins++; max = Math.max(max, x); },
+  });
+  while (time < seconds) {
+    const wait = Math.max(1e-6, slot.phase === 'offer' ? 2 : slot.phase === 'summary' ? 2 : slot.T / build.tempo + 1e-9); // a player taps after two seconds
+    if (slot.phase === 'offer' || slot.phase === 'summary') slot.start(); else slot.tick(wait);
+    time += wait;
   }
-  const perSpin = total / played;
-  const variance = means.reduce((s, x) => s + (x - perSpin) ** 2, 0) / (means.length - 1);
-  return { perSpin, error: Math.sqrt(variance / means.length), freeShare: free / total, freeEvery: played / Math.max(1, triggers) };
+  const back = sum / spins;
+  return {
+    back, error: Math.sqrt(Math.max(0, squares / spins - back * back) / spins),
+    perSecond: ((back - 1) * spins * stake) / build.stakes[0]! / time,
+    hits: wins / spins, freeShare: free / stake / sum, freeEvery: spins / frees, freePay: free / stake / frees, freeMax, spinSeconds: time / spins, max,
+  };
 }
