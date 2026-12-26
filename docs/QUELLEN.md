@@ -8,3 +8,10 @@
 | `audio/*` außer Musik | berechnet mit `art/sfx_glut.py` | eigener Code |
 | `audio/musik.mp3`, `audio/musik-frei.mp3`, `audio/fanfare.mp3` | mit KI erzeugt, Lautstärke und Schleife mit `art/music_glut.py` | ACE-Step 1.5 turbo, MIT |
 | Schriften Alfa Slab One, Barlow Condensed | Fontsource | SIL Open Font License 1.1 |
+
+| Dateien unter `src/skins/juwelen/` | Entstehung | Werkzeug und Lizenz |
+| --- | --- | --- |
+| `img/symbols.webp` | vorläufig: Steine als 3D-Modelle aus `art/blender/juwelen_symbols.py`, Stern gezeichnet mit `art/pack_juwelen.py` | eigener Code, gerendert mit Blender |
+| `img/figur.webp`, `img/hintergrund*.webp`, `img/tresor.webp`, `img/rad.webp` | vorläufig: gezeichnet mit `art/pack_juwelen.py` | eigener Code |
+| `audio/*` | berechnet mit `art/sfx_juwelen.py` | eigener Code |
+| Schriften Cinzel, Josefin Sans | Fontsource | SIL Open Font License 1.1 |
