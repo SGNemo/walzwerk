@@ -3,3 +3,4 @@ shots/
 *.log
 dist/
 dist-single/
+__pycache__/

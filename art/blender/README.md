@@ -1,0 +1,1 @@
+Erzeugt Symbole als PNG mit Durchsichtigkeit: `pip install bpy`, Schriften als TTF nach `$FONTS` (glut = Alfa Slab One, juwelen = Cinzel 900, beide SIL OFL), dann `RAW=/tmp/raw python glut_symbols.py [name ...]`.
