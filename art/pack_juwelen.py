@@ -131,8 +131,8 @@ for n in ('figur', 'figur-jubel'):
     box = im.getchannel('A').point(lambda v: 255 if v > 12 else 0).getbbox(); mask = painted(n + '-haar'); hair = []
     if mask: hair = [round(v / 255, 2) for v in np.asarray(mask.convert('L').resize(im.size).crop(box).filter(ImageFilter.GaussianBlur(24)).resize((17, 25), Image.BOX)).ravel().tolist()]
     # the stone in her hand, as a share of the picture. Set by hand for every painting.
-    gem = json.load(open(f'{PAINTED}/{n}.json'))['gem'] if os.path.exists(f'{PAINTED}/{n}.json') else [846, 362, 1024, 1536] if n not in used else None
+    more = json.load(open(f'{PAINTED}/{n}.json')) if os.path.exists(f'{PAINTED}/{n}.json') else {}; gem = more['gem'] if more.get('gem') else [846, 362, 1024, 1536] if n not in used else None
     if gem: gem = [round((gem[0] / gem[2] * im.width - box[0]) / (box[2] - box[0]), 3), round((gem[1] / gem[3] * im.height - box[1]) / (box[3] - box[1]), 3)]
-    im = im.crop(box); im.thumbnail((900, 1400), Image.LANCZOS); save(im, n); info[n] = dict(hair=hair, gem=gem)
+    im = im.crop(box); im.thumbnail((900, 1400), Image.LANCZOS); save(im, n); info[n] = dict(hair=hair, gem=gem, float=bool(more.get('float')))
 json.dump(dict(cell=CELL, ids=ids, figure=info['figur'], cheer=info['figur-jubel'], wheel=wheels), open(f'{OUT}/pack.json', 'w'), separators=(',', ':'))
 print('gemalt:', ', '.join(used) or 'noch nichts'); print({f: os.path.getsize(f'{OUT}/{f}') // 1024 for f in sorted(os.listdir(OUT))})

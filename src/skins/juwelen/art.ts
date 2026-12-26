@@ -5,7 +5,7 @@ import type { Pose } from '../kit/Figure.ts';
 import type { SoundSet } from '../kit/Mixer.ts';
 import rawPack from './img/pack.json';
 
-interface PosePack { hair: number[]; gem: [number, number] | null }
+interface PosePack { hair: number[]; gem: [number, number] | null; /** The stone over her hand is not in the picture, the scene lets it float there. */ float?: boolean }
 const pack = rawPack as unknown as { cell: number; ids: SymbolId[]; figure: PosePack | null; cheer: PosePack | null; /** The wheel of the vault door is a picture of its own. */ wheel: boolean };
 const urls = import.meta.glob('./img/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const load = (name: string) => {
@@ -69,7 +69,7 @@ export interface JuwelenArt {
   words: Texture[];
   digits: Record<Metal, DigitSet>;
   back: Texture; backFree: Texture; door: Texture; wheel: Texture | null;
-  figure: Pose | null; cheer: Pose | null;
+  figure: Pose | null; cheer: Pose | null; float: boolean;
   /** White, for adding light: a cone that opens downwards, a four-pointed glint, a splinter of glass, a pillar. */
   cone: Texture; glint: Texture; splinter: Texture; pillar: Texture;
 }
@@ -83,7 +83,7 @@ export async function loadArt(): Promise<JuwelenArt> {
     symbols: Object.fromEntries(pack.ids.map((id, i) => [id, part(sheet, i * pack.cell, 0, pack.cell, pack.cell)])) as Record<SymbolId, Texture>,
     words: TIERS.map((t, i) => Texture.from(wordCanvas(t.word, i === 2 ? 'gold' : 'platinum'))),
     digits: { platinum: digitSet('platinum'), gold: digitSet('gold') },
-    back, backFree, door, wheel, figure: pose(figure, pack.figure), cheer: pose(cheer, pack.cheer),
+    back, backFree, door, wheel, figure: pose(figure, pack.figure), cheer: pose(cheer, pack.cheer), float: !!pack.figure?.float,
     cone: Texture.from(paint(256, 512, (g) => {
       const f = g.createLinearGradient(0, 0, 0, 512); f.addColorStop(0, 'rgba(255,255,255,.95)'); f.addColorStop(0.5, 'rgba(255,255,255,.4)'); f.addColorStop(1, 'rgba(255,255,255,0)');
       g.filter = 'blur(9px)'; g.fillStyle = f; g.beginPath(); g.moveTo(118, 6); g.lineTo(138, 6); g.lineTo(232, 512); g.lineTo(24, 512); g.fill();
