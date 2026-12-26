@@ -1,4 +1,4 @@
-export interface Track { url: string; /** Length of the loop in seconds. The file carries a bit of the loop again before and after it. */ loop: number; lead: number }
+export interface Track { url: string; /** Length of the loop in seconds, 0 for a piece that plays once. The file carries a bit of the loop again before and after it. */ loop: number; lead: number }
 export interface SoundSet<K extends string> { sounds: Record<K, string>; music: Record<string, Track> }
 
 /** Music and effects of one slot with a volume each. Files are read on the first tap, before that everything stays silent. */
@@ -103,9 +103,9 @@ export class Mixer {
       const buffer = await this.buffer(track.url);
       if (this.wanted !== name || this.playing) return;
       const source = ctx.createBufferSource(), gain = ctx.createGain();
-      source.buffer = buffer; source.loop = true;
+      source.buffer = buffer; source.loop = track.loop > 0;
       source.loopStart = track.lead; source.loopEnd = track.lead + track.loop;
-      gain.gain.setValueAtTime(0, ctx.currentTime); gain.gain.linearRampToValueAtTime(1, ctx.currentTime + 0.4);
+      gain.gain.setValueAtTime(0, ctx.currentTime); gain.gain.linearRampToValueAtTime(1, ctx.currentTime + (track.loop ? 0.4 : 0.005));
       source.connect(gain).connect(this.buses.duck);
       source.start(0, track.lead);
       this.playing = { name: name!, source, gain };

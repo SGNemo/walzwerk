@@ -6,4 +6,5 @@
 | Freistellen der Figuren und Symbole | `art/cutout.py` | BiRefNet, MIT |
 | `img/frame*.webp`, `img/word_*.webp`, `img/digits.webp`, `img/coins.webp`, `img/button*.webp` | 3D-Modelle aus `art/blender/`, zusammengestellt mit `art/pack_glut.py` | eigener Code, gerendert mit Blender |
 | `audio/*` außer Musik | berechnet mit `art/sfx_glut.py` | eigener Code |
+| `audio/musik.mp3`, `audio/musik-frei.mp3`, `audio/fanfare.mp3` | mit KI erzeugt, Lautstärke und Schleife mit `art/music_glut.py` | ACE-Step 1.5 turbo, MIT |
 | Schriften Alfa Slab One, Barlow Condensed | Fontsource | SIL Open Font License 1.1 |

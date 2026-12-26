@@ -146,7 +146,7 @@ async function freeSpins(): Promise<void> {
 function summary(sum: number): void {
   const s = scene;
   busy = true;
-  void s.curtain(true); void mixer.music(null); s.coinsBurst(); mixer.play('tier2');
+  void s.curtain(true); void mixer.music('fanfare'); s.coinsBurst();
   const total = big(money(0), 'sum');
   const go = screen(title(), `Gewonnen in ${FREE} Freispielen`, total, `Das ${Math.round(sum / BET).toLocaleString('de-DE')}-Fache deines Einsatzes.`);
   go.textContent = 'Weiter';
