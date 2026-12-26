@@ -12,6 +12,8 @@ function game(seed = 1, fx?: GameEvents): Game & { place: Place } {
 }
 const run = (g: Game, seconds: number) => { for (let t = 0; t < seconds; t += 0.05) g.tick(0.05); };
 const until = (g: Game, ok: () => boolean) => { for (let i = 0; i < 2e5; i++) { if (ok()) return; g.tick(0.05); } throw new Error('Nie eingetreten'); };
+/** Enough winnings that every upgrade can be bought, and still short of the goal. */
+const openAll = (g: Game & { place: Place }) => { g.place.earned = Math.max(...Object.values(g.place.def.opens).flat()); };
 const again = (g: Game) => new Game(rng32(9), {}, parseSave(JSON.stringify(g.toSave())));
 
 describe('Einsatz', () => {
@@ -28,6 +30,7 @@ describe('Einsatz', () => {
     const bets: number[] = [];
     const g = game(3, { spin: (free) => { if (free) bets.push(g.place.bet); } });
     g.cash = 1e7;
+    openAll(g);
     for (const id of ['reel', 'free', 'stake']) expect(g.buy(id)).toBe(true);
     until(g, () => g.place.slot.phase === 'offer');
     const { cash, place } = g, { earned, bet } = place;
@@ -80,6 +83,7 @@ describe('Nebenverdienst', () => {
     g.places[0]!.won = true;
     expect(g.passive).toBe(before + SLOTS[0]!.reward);
     g.cash = 1e6;
+    openAll(g);
     g.buy('side');
     run(g, 10);
     expect(g.passive).toBeGreaterThan(before + SLOTS[0]!.reward);
@@ -92,6 +96,7 @@ describe('Upgrades', () => {
     const g = game();
     until(g, () => g.place.slot.phase === 'stop');
     g.cash = 1000;
+    openAll(g);
     expect(g.buy('reel')).toBe(true);
     expect(g.cash).toBe(1000 - g.place.def.upgrades.find((u) => u.id === 'reel')!.costs[0]!);
     g.tick(0.05);
@@ -104,12 +109,38 @@ describe('Upgrades', () => {
     g.cash = 49;
     expect(g.buy('lines')).toBe(false);
     g.cash = 1e6;
+    openAll(g);
     expect(g.buy('more')).toBe(false);
     expect(g.cash).toBe(1e6);
+  });
+  it('gehen am Anfang nacheinander auf, je nach Gewinn in diesem Slot', () => {
+    const g = game();
+    g.places.forEach((p) => { p.won = true; });
+    for (const p of g.places) {
+      g.enter(p.index);
+      g.cash = 1e9;
+      const open = () => g.offers(p).filter((o) => o.state === 'open').map((o) => o.up.id);
+      expect(open()).toHaveLength(1);
+      const offers = g.offers(p), next = offers.filter((o) => p.def.opens[o.up.id]?.[0]).sort((a, b) => p.def.opens[a.up.id]![0]! - p.def.opens[b.up.id]![0]!)[0]!;
+      p.earned = p.def.opens[next.up.id]![0]! - 1;
+      expect([next.state, g.buy(next.up.id)]).toEqual(['later', false]);
+      expect(next.needs).toMatch(/€ Gewinn$/);
+      p.earned++;
+      // The view keeps its offers, so an old one has to notice.
+      expect([next.state, g.buy(next.up.id)]).toEqual(['open', true]);
+    }
+  });
+  it('sind weit vor dem Geldziel alle offen', () => {
+    for (const def of SLOTS) for (const [id, from] of Object.entries(def.opens)) {
+      const up = def.upgrades.find((u) => u.id === id)!;
+      expect(from.length).toBeLessThanOrEqual(up.costs.length);
+      expect(Math.max(...from)).toBeLessThan(def.goal / 8);
+    }
   });
   it('sind alle zugleich kaufbar, ohne Gabelung', () => {
     const g = game();
     g.cash = 1e9;
+    openAll(g);
     for (let i = 0; i < 50; i++) for (const o of g.offers(g.place)) if (o.state === 'open') g.buy(o.up.id);
     expect(g.offers(g.place).every((o) => o.state === 'done')).toBe(true);
   });
@@ -151,6 +182,7 @@ describe('Speichern', () => {
   it('stellt alles wieder her', () => {
     const g = game(4);
     g.cash = 1e6;
+    openAll(g);
     g.buy('lines'); g.buy('stake');
     run(g, 60);
     g.leave();
@@ -169,6 +201,7 @@ describe('Speichern', () => {
       g.places.forEach((p) => { p.won = true; });
       g.enter(index);
       g.cash = 1e9;
+      openAll(g);
       for (let i = 0; i < 9; i++) for (const o of g.offers(g.place)) if (['reel', 'field', 'free', 'stars', 'row'].includes(o.up.id)) g.buy(o.up.id);
       until(g, () => g.place.slot.phase === 'offer');
       const waiting = again(g).places[index]!.slot;

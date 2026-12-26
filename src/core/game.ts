@@ -33,7 +33,8 @@ export interface GameEvents extends Omit<SlotEvents, 'round'> {
 
 /** open: can be bought. later: something is missing first. done: fully bought. */
 export type OfferState = 'open' | 'later' | 'done';
-export interface Offer { up: Upgrade; level: number; max: number; cost: number; text: string; state: OfferState; needs: string }
+/** `state` is always up to date: it changes from later to open as soon as enough was won. */
+export interface Offer { up: Upgrade; level: number; max: number; cost: number; text: string; readonly state: OfferState; needs: string }
 
 /** One slot of the lobby with everything the player did there. */
 export interface Place {
@@ -180,11 +181,11 @@ export class Game {
     return p.def.upgrades.map((up) => {
       const level = p.levels[up.id] ?? 0, max = up.costs.length, done = level >= max;
       const [need, at] = up.needs ?? ['', 0], locked = !done && !!need && (p.levels[need] ?? 0) < at;
-      const needed = locked ? p.def.upgrades.find((u) => u.id === need)! : null;
+      const needed = locked ? p.def.upgrades.find((u) => u.id === need)! : null, from = done ? 0 : p.def.opens[up.id]?.[level] ?? 0;
       return {
         up, level, max, cost: done ? 0 : up.costs[level]!, text: up.text(done ? max : level + 1),
-        state: done ? 'done' : locked ? 'later' : 'open',
-        needs: needed ? needed.title + (at > 1 ? ` Stufe ${at}` : '') : '',
+        get state(): OfferState { return done ? 'done' : locked || p.earned < from ? 'later' : 'open'; },
+        needs: needed ? needed.title + (at > 1 ? ` Stufe ${at}` : '') : from ? `${(from / 100).toLocaleString('de-DE')}\u00a0€ Gewinn` : '',
       };
     });
   }

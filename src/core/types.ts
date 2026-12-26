@@ -86,6 +86,11 @@ export interface SlotDef<B extends Build = Build> {
   /** Cents per second that the reached goal adds to the passive income. */
   reward: number;
   upgrades: readonly Upgrade[];
+  /**
+   * Winnings in this slot from which a level can be bought, in cents, by upgrade and level. Not listed: at once.
+   * Spreads the first purchases, because players bring money along that would pay for all of them at once.
+   */
+  opens: Readonly<Record<string, readonly number[]>>;
   build(levels: Levels): B;
   create(build: B, rng: Rng, host: SlotHost): SlotLike;
 }

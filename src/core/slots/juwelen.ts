@@ -111,6 +111,7 @@ export const JUWELEN: SlotDef<JuwelenBuild> = {
   freeName: 'Glühende Felder', freeText: 'Wo Steine platzen, bleibt ein Multiplikator liegen und wächst bis zum Schluss. Für eine Gruppe zählt das stärkste Feld, auf dem sie liegt.',
   symbols: { a: 'Saphir', b: 'Smaragd', c: 'Amethyst', d: 'Rubin', e: 'Diamant', wi: 'Joker', sc: 'Stern', st: 'Rohstein' },
   goal: 2500000, reward: 10,
+  opens: { field: [2500, 13000], rubble: [6000, 120000], cut: [9000, 150000], free: [20000], side: [28000], joker: [37000], tempo: [47000], stake: [58000], pay: [70000], diamond: [83000], more: [95000], chain: [0, 105000], big: [135000], mark: [165000], stars: [180000], ahead: [195000] },
   upgrades: [
     { id: 'field', title: 'Größeres Feld', text: (n) => `${n + 4} mal ${n + 4} Steine. Mehr Platz für große Gruppen.`, costs: [5000, 10000, 60000] },
     { id: 'chain', title: 'Kettenreaktion', text: (n) => `Jedes Nachfallen erhöht den Multiplikator um ${n}, höchstens auf ×${CHAIN_MAX}.`, costs: [3500, 12000, 200000] },
