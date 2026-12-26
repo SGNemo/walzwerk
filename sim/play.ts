@@ -36,11 +36,12 @@ export function play({ seed, reserve }: PlayJob): Run {
     const p = game.place!, r: SlotRun = { bought: [], goal: NaN, start: game.cash, end: 0, broke: 0, brokeTime: 0, longest: 0, low: 1e9, frees: 0, parties: [0, 0] };
     run.push(r);
     const cheapest = () => game.offers(p).filter((o) => o.state === 'open').sort((a, b) => a.cost - b.cost)[0];
-    let best = cheapest();
+    let best = cheapest(), seen = p.earned;
     while (!p.won && p.time < 3600) {
       game.tick(STEP);
       now += STEP * 1000;
       game.settle(now);
+      if (p.earned !== seen) { best = cheapest(); seen = p.earned; } // winnings open more upgrades
       const { slot } = p, stakes = slot.B.stakes;
       if (slot.phase === 'offer' || slot.phase === 'summary') { if ((tapped += STEP) >= 2) { slot.start(); tapped = 0; } } else tapped = 0;
       // The highest stake that is good for ten more spins.
