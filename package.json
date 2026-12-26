@@ -11,9 +11,12 @@
     "build:single": "tsc --noEmit && vite build --mode single",
     "test": "vitest run",
     "sim": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON sim/sim.ts",
-    "shot": "vite build && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/shot.ts"
+    "shot": "vite build && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/shot.ts",
+    "look": "tsc --noEmit && vite build -c vite.look.config.mts"
   },
   "dependencies": {
+    "@fontsource/alfa-slab-one": "^6.0.0",
+    "@fontsource/barlow-condensed": "^6.0.0",
     "@fontsource/chakra-petch": "^6.0.0",
     "pixi.js": "^8.24.0"
   },
