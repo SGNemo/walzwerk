@@ -3,6 +3,7 @@ import type { Game, Place, SymbolId } from '../core/index.ts';
 import { clock, money, price, span } from '../view/format.ts';
 import { skinOf } from '../view/skins/index.ts';
 import { SYMBOLS, symbolIcon } from '../view/symbols.ts';
+import type { Settings } from '../store.ts';
 import { $, make } from './dom.ts';
 
 interface Choice { text: string; kind?: 'main' | 'danger'; run?: () => void }
@@ -34,19 +35,25 @@ export function intro(game: Game, outdated: boolean, start: () => void): void {
   ], [{ text: 'Los geht’s', kind: 'main', run: start }], true);
 }
 
+function slider(name: string, value: number, change: (x: number) => void): HTMLElement {
+  const input = make('input', { type: 'range', min: '0', max: '100', value: String(Math.round(value * 100)) });
+  input.addEventListener('input', () => change(Number(input.value) / 100));
+  return make('label', { className: 'slider' }, make('span', { textContent: name }), input);
+}
 function legend({ def }: Place): HTMLElement {
   const text = (id: SymbolId) => (id === 'wi' ? 'ersetzt andere' : id === 'sc' ? 'drei geben Freispiele' : id === 'st' ? 'zahlt nichts' : id === 'a' ? 'zahlt am wenigsten' : id === 'e' ? 'zahlt am meisten' : '');
   return make('ul', { className: 'legend' }, ...SYMBOLS.map((id) => make('li', {}, symbolIcon(skinOf(def), id, 32), make('b', { textContent: def.symbols[id] }), make('span', { textContent: text(id) }))));
 }
 
-export function menu(game: Game, o: { stored: boolean; sound: boolean; toggleSound: () => void; restart: () => void }): void {
+export function menu(game: Game, o: { stored: boolean; settings: Settings; toggleSound: () => void; setVolume: (kind: 'music' | 'fx', to: number) => void; restart: () => void }): void {
   const { place } = game;
   open(place ? place.def.name : 'Menü', [
     ...(place ? [p(place.def.rules), legend(place), p(`Freispiele „${place.def.freeName}“: ${place.def.freeText} Drei Sterne mitten im Freispiel geben zwei dazu.`)] : [p('Drei Slots, eine Kasse. Das Geldziel eines Slots öffnet den nächsten und gibt dauerhaft ' + plus + ' mehr auf alle Gewinne.')]),
+    slider('Musik', o.settings.music, (x) => o.setVolume('music', x)), slider('Effekte', o.settings.fx, (x) => o.setVolume('fx', x)),
     p(o.stored ? 'Dein Stand wird in diesem Browser gespeichert.' : 'Dieser Browser erlaubt kein Speichern. Wenn du die Seite schließt, ist der Stand weg.'),
   ], [
     { text: 'Weiterspielen', kind: 'main' },
-    { text: o.sound ? 'Ton aus' : 'Ton an', run: o.toggleSound },
+    { text: o.settings.sound ? 'Ton aus' : 'Ton an', run: o.toggleSound },
     { text: 'Neu starten', kind: 'danger', run: () => open('Wirklich neu starten?', [p('Alles geht zurück auf Anfang: Kasse, Ausbau, freie Slots und Bonus.')], [
       { text: 'Nein, weiterspielen', kind: 'main' }, { text: 'Ja, alles löschen', kind: 'danger', run: o.restart }]) },
   ]);

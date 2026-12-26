@@ -86,6 +86,11 @@ export abstract class Slot<B extends Build = Build> {
   /** Puts it back. Must cope with any broken data. */
   protected loadFree(_extra: unknown): void {}
 
+  /** How long the reels turn, and the breaks after a round and between free spins. The sum decides about the balance. */
+  protected readonly pace: { turn: number; gap: number; freeGap: number } = { turn: C.STOP, gap: C.GAP, freeGap: C.FREE_GAP };
+  /** Seconds that the reels turn, at tempo 1. */
+  get turnTime(): number { return this.pace.turn; }
+
   // --- symbols ---
 
   protected draw(c: number): SymbolId {
@@ -206,7 +211,7 @@ export abstract class Slot<B extends Build = Build> {
     this.grid = this.freshGrid();
     if (this.hot) this.afterFreeSpin();
     this.host.spin?.(this.hot);
-    this.enter('stop', C.STOP);
+    this.enter('stop', this.pace.turn);
   }
 
   /** Runs after the reels stopped and again after every drop, so stars that fall later count as well. */
@@ -235,7 +240,7 @@ export abstract class Slot<B extends Build = Build> {
   }
 
   private finish(): void {
-    if (this.running && this.left > 0) { this.enter('idle', C.FREE_GAP); return; }
+    if (this.running && this.left > 0) { this.enter('idle', this.pace.freeGap); return; }
     if (this.running) {
       this.enter('summary', C.SUMMARY);
       this.host.summary?.(this.freeSum, this.played);
@@ -256,7 +261,7 @@ export abstract class Slot<B extends Build = Build> {
       this.endFree();
       this.setRows(this.B.rows);
     }
-    this.enter('idle', C.GAP);
+    this.enter('idle', this.pace.gap);
     this.host.round?.(this.roundSum, free);
   }
 

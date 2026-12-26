@@ -3,9 +3,12 @@ import '@fontsource/chakra-petch/latin-600.css';
 import '@fontsource/chakra-petch/latin-700.css';
 import './ui/style.css';
 import 'pixi.js/unsafe-eval'; // pages with a strict security policy forbid generated code
-import { Application } from 'pixi.js';
+import 'pixi.js/mesh'; // looks are loaded later and draw with it, but the renderer only takes what is there when it starts
+import { Application, Assets } from 'pixi.js';
 import { Game, MONEY, rng32, SLOTS } from './core/index.ts';
 import type { GameEvents, Save } from './core/index.ts';
+import { LOOKS } from './skins/index.ts';
+import { Mixer } from './skins/kit/Mixer.ts';
 import { loadGame, loadSettings, saveGame, saveSettings } from './store.ts';
 import { dialogOpen, goalReached, intro, menu, welcomeBack } from './ui/dialogs.ts';
 import { $, setText } from './ui/dom.ts';
@@ -13,6 +16,8 @@ import { Lobby } from './ui/Lobby.ts';
 import { Overlay } from './ui/Overlay.ts';
 import { Panel } from './ui/Panel.ts';
 import { price, span } from './view/format.ts';
+import { SceneShow } from './view/SceneShow.ts';
+import type { Show, SlotLook } from './view/Show.ts';
 import { skinOf } from './view/skins/index.ts';
 import { Sound } from './view/sound.ts';
 import { Stage } from './view/Stage.ts';
@@ -23,6 +28,7 @@ await Promise.all([
   app.init({ backgroundAlpha: 0, resizeTo: host, antialias: true, autoDensity: true, resolution: Math.min(2, window.devicePixelRatio || 1), preference: 'webgl' }),
   ...[500, 600, 700].map((w) => document.fonts.load(`${w} 48px 'Chakra Petch'`).catch(() => [])),
 ]);
+Assets.setPreferences({ preferWorkers: false }); // pages with a strict security policy forbid them
 host.prepend(app.canvas);
 
 // ?seed=5 replays the same spins and ?test opens the game to the playthrough script. Both start afresh and store nothing.
@@ -30,9 +36,12 @@ host.prepend(app.canvas);
 const query = new URLSearchParams(location.search), seed = Number(query.get('seed')), testing = query.has('test') || seed > 0;
 const rng = rng32(seed || crypto.getRandomValues(new Uint32Array(1))[0]!);
 
-const settings = testing ? { sound: false, auto: true } : loadSettings();
-const sound = new Sound();
-sound.on = settings.sound;
+const settings = testing ? { sound: false, auto: true, music: 0.7, fx: 0.9 } : loadSettings();
+const sound = new Sound(), mixer = new Mixer();
+function volumes(): void { sound.on = settings.sound; sound.setVolume(settings.fx); mixer.setVolume({ music: settings.music, fx: settings.fx }); mixer.mute(!settings.sound); }
+volumes();
+/** Browsers allow sound only after a tap. */
+function unlock(): void { sound.unlock(); if (settings.sound) mixer.unlock(); }
 let stored = true, unsaved = 0;
 /** Milliseconds that the playthrough script has skipped. */
 let skipped = 0;
@@ -65,16 +74,23 @@ function jumpTo(slot: number): Save {
 const loaded = testing ? { save: null, outdated: false } : loadGame();
 const jump = testing ? Math.min(SLOTS.length, Number(query.get('slot')) || 1) - 1 : 0;
 let game = create(jump ? jumpTo(jump) : loaded.save);
-const stage = new Stage(app, sound, game);
+/** Draws slots without a look of their own. */
+const plain = new Stage(app, sound, game);
+plain.leave();
+let stage: Show = plain, look: SlotLook | null = null;
+/** False while the pictures of a slot are on their way. Nothing turns then. */
+let ready = false, visit = 0;
+const looks = new Map<string, { look: SlotLook; show: SceneShow }>();
+const effect = (name: keyof SlotLook['effects']) => { if (look) mixer.play(look.effects[name]); else if (name !== 'built') sound[name](); };
 const panel = new Panel(game, (id) => {
   if (!game.buy(id)) return;
-  sound.buy();
-  panel.update();
+  effect('buy');
+  panel.update(0);
   save();
 });
-panel.onReady = () => sound.ready();
+panel.onReady = () => effect('ready');
 const overlay = new Overlay(() => game.place?.slot.start());
-const lobby = new Lobby((index) => { sound.unlock(); if (game.enter(index)) { show(); save(); } }, openMenu);
+const lobby = new Lobby((index) => { unlock(); if (game.enter(index)) { show(); save(); } }, openMenu);
 
 function save(): void {
   unsaved = 0;
@@ -85,11 +101,44 @@ function show(): void {
   const inside = game.current !== null;
   $('lobby').hidden = inside;
   $('game').hidden = !inside;
-  if (!inside) { lobby.show(game); return; }
+  stage.leave();
+  ready = false;
+  visit++;
+  if (!inside) { delete document.documentElement.dataset.slot; void mixer.music(null); lobby.show(game); return; }
   game.place!.slot.auto = settings.auto;
   panel.setGame(game);
   app.resize();
+  void open(visit);
+}
+/** Fetches the look of the slot and puts it on stage, unless the player has left in the meantime. */
+async function open(now: number): Promise<void> {
+  const { def, slot } = game.place!, load = LOOKS[def.id], wait = $('wait');
+  const dress = (on: boolean) => document.documentElement.classList.toggle('dressed', on);
+  look = null;
+  stage = plain;
+  if (load) {
+    wait.hidden = false;
+    setText(wait, `${def.name} wird geladen …`);
+    try {
+      let known = looks.get(def.id);
+      if (!known) { const l = await load(); known = { look: l, show: new SceneShow(app, mixer, l) }; looks.set(def.id, known); }
+      if (now === visit) dress(true);
+      await known.look.load(slot);
+      if (now !== visit) return;
+      ({ look, show: stage } = known);
+    } catch (e) {
+      // Without its pictures a slot is still playable in the plain look.
+      console.warn('Look not loaded', e);
+      if (now !== visit) return;
+    }
+  }
+  wait.hidden = true;
+  dress(!!look);
+  if (!look) void mixer.music(null);
+  stage.calm = motion.matches;
+  app.resize();
   stage.setGame(game);
+  ready = true;
 }
 function toLobby(): void {
   game.leave();
@@ -105,34 +154,38 @@ function celebrate(): void {
     save();
   });
 }
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
+motion.addEventListener('change', () => { stage.calm = motion.matches; });
 function openMenu(): void {
-  menu(game, { stored, sound: settings.sound, toggleSound, restart: () => { game = create(null); game.settle(Date.now()); game.enter(0); show(); save(); } });
+  menu(game, { stored, settings, toggleSound, setVolume: (k, x) => { settings[k] = x; volumes(); unlock(); if (k === 'fx') effect('ready'); controls(); }, restart: () => { game = create(null); game.settle(Date.now()); game.enter(0); show(); save(); } });
 }
 
-const motion = matchMedia('(prefers-reduced-motion: reduce)');
-const still = () => { stage.calm = motion.matches; };
-motion.addEventListener('change', still);
-still();
-app.renderer.on('resize', () => stage.layout());
+app.renderer.on('resize', () => { if (ready) stage.layout(); });
+new ResizeObserver(() => app.resize()).observe(host);
 
 // --- controls ---
 function controls(): void {
   $('auto').setAttribute('aria-pressed', String(settings.auto));
   $('sound').setAttribute('aria-pressed', String(settings.sound));
-  $('spin').hidden = settings.auto;
+  $('game').classList.toggle('auto', settings.auto);
+  $('spin').setAttribute('aria-label', settings.auto ? 'Automatik anhalten' : 'Drehen');
   if (!testing) saveSettings(settings);
 }
-function toggleSound(): void { sound.on = settings.sound = !settings.sound; sound.unlock(); controls(); }
+function toggleSound(): void { settings.sound = !settings.sound; volumes(); unlock(); controls(); }
 /** The big button and the space bar: start free spins, close the summary, or spin. */
 function act(): void {
   const slot = game.place?.slot;
   if (!slot) return;
+  if (stage.hurry()) return;
   if (slot.phase === 'offer' || slot.phase === 'summary') slot.start();
   else if (!slot.auto && slot.resting) slot.want = true;
 }
-function changeStake(by: -1 | 1): void { if (game.changeStake(by)) { game.place!.slot.broke = false; panel.update(); save(); } }
-$('spin').addEventListener('click', act);
-$('auto').addEventListener('click', () => { settings.auto = !settings.auto; if (game.place) game.place.slot.auto = settings.auto; controls(); });
+function changeStake(by: -1 | 1): void { if (game.changeStake(by)) { game.place!.slot.broke = false; panel.update(0); save(); } }
+function toggleAuto(): void { settings.auto = !settings.auto; if (game.place) game.place.slot.auto = settings.auto; controls(); }
+// With auto on the big button stops it.
+$('spin').addEventListener('click', () => { if (!settings.auto) act(); else if (!stage.hurry()) toggleAuto(); });
+$('auto').addEventListener('click', toggleAuto);
+host.addEventListener('click', (e) => { if (e.target === app.canvas) stage.hurry(); });
 $('less').addEventListener('click', () => changeStake(-1));
 $('more').addEventListener('click', () => changeStake(1));
 $('sound').addEventListener('click', toggleSound);
@@ -146,13 +199,13 @@ addEventListener('keydown', (e) => {
   e.preventDefault(); // otherwise it also presses the focused button
   if (!e.repeat) act();
 });
-for (const e of ['pointerdown', 'pointerup', 'keydown']) addEventListener(e, () => sound.unlock());
+for (const e of ['pointerdown', 'pointerup', 'keydown']) addEventListener(e, unlock);
 addEventListener('pagehide', save);
-document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+document.addEventListener('visibilitychange', () => { mixer.pause(document.hidden || !settings.sound); if (document.hidden) save(); });
 controls();
 if (!loaded.save && !jump) game.enter(0);
 show();
-if (!loaded.save && !jump) intro(game, loaded.outdated, () => { sound.unlock(); save(); });
+if (!loaded.save && !jump) intro(game, loaded.outdated, () => { unlock(); save(); });
 
 /** Friendly words when the money does not reach for the next spin. */
 function note(): void {
@@ -178,8 +231,8 @@ app.ticker.add(({ deltaMS }) => {
   const { place } = game;
   if (!place) { lobby.update(game); return; }
   let step = 0;
-  if (!dialogOpen() && !game.paused) {
-    for (let left = dt; left > 1e-6 && !game.paused; left -= STEP) {
+  if (ready && !dialogOpen() && !game.paused) {
+    for (let left = dt; left > 1e-6 && !game.paused && !stage.waiting; left -= STEP) {
       const s = Math.min(STEP, left);
       game.tick(s);
       step += s;
@@ -188,11 +241,11 @@ app.ticker.add(({ deltaMS }) => {
   // Growing reels need the height of the screen, so on a phone the upgrades step aside for them.
   const { slot } = place, tall = !!skinOf(place.def).grows && slot.running;
   if ($('game').classList.toggle('tall', tall) !== wasTall) { wasTall = tall; app.resize(); }
-  stage.update(dt, step * slot.B.tempo);
-  panel.update();
+  if (ready) stage.update(dt, step * slot.B.tempo);
+  panel.update(dt);
   overlay.update(place);
   note();
-  $<HTMLButtonElement>('spin').disabled = !slot.resting || game.cash < game.stakeOf(place);
+  $<HTMLButtonElement>('spin').disabled = !settings.auto && (!slot.resting || game.cash < game.stakeOf(place));
 });
 
 if (testing) {

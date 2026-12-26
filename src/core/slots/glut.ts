@@ -47,6 +47,8 @@ function build(l: Levels): GlutBuild {
 
 export class GlutSlot extends Slot<GlutBuild> {
   protected readonly cascades = false;
+  /** Longer on the reels, shorter in between: a spin takes as long as in the other slots. */
+  protected override readonly pace = { turn: 0.75, gap: 0.3, freeGap: 0.05 };
   sticky: Cell[] = [];
 
   /** Only on the reels in the middle, so that a line always starts with a real symbol from both sides. */

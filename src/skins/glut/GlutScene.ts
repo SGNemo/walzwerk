@@ -1,5 +1,6 @@
 import { Container, Graphics, MeshPlane, Sprite, Text } from 'pixi.js';
-import type { Cell, Grid, Win } from '../../core/index.ts';
+import type { Cell, GlutSlot, Grid, SlotLike, Win } from '../../core/index.ts';
+import type { SlotScene } from '../../view/Show.ts';
 import { Clock, ease } from '../kit/clock.ts';
 import { Digits } from '../kit/Digits.ts';
 import type { Mixer } from '../kit/Mixer.ts';
@@ -21,7 +22,7 @@ export const TIERS = [{ from: 10, word: 'gross', time: 2.6 }, { from: 25, word: 
 export interface Texts { money(cents: number): string }
 
 /** Everything that Glut shows. It gets results and plays them, it never decides anything. */
-export class GlutScene {
+export class GlutScene implements SlotScene {
   readonly root = new Container();
   readonly clock = new Clock();
   private readonly art: GlutArt;
@@ -104,7 +105,9 @@ export class GlutScene {
     this.w = w; this.h = h;
     const f = this.art.frameInfo, tall = (this.tall = w / h < 0.95), hasFigure = !!this.body;
     for (const s of [this.back, this.backFree]) { s.scale.set(Math.max(w / s.texture.width, h / s.texture.height) * 1.1); s.position.set(w / 2, h / 2); }
-    this.unit = Math.min((w - (tall ? 4 : 32)) / f.w, (h - 8) / f.h, 150);
+    this.unit = Math.min((w - (tall ? 4 : 32)) / f.w, (tall && hasFigure ? h * 0.72 : h - 8) / f.h, 150);
+    // Beside the machine she needs room for her face.
+    if (!tall && hasFigure) this.unit = Math.min(this.unit, w / (f.w + f.h * 0.5));
     const mw = f.w * this.unit, mh = f.h * this.unit;
     // Tall: she looks over the machine. Wide: she stands beside it.
     const room = w - mw, mx = tall ? (w - mw) / 2 : hasFigure ? Math.min(room - 16, room * 0.5 + Math.min(room, mh * 0.62) * 0.34) : room / 2;
@@ -211,40 +214,41 @@ export class GlutScene {
 
   // --- reels ---
 
-  /** Spins to `grid`. From reel `tense` on the drums turn longer and burn, because one star is missing. */
-  async spin(grid: Grid, { tense = 99, quick = 1, stars = true } = {}): Promise<void> {
+  /** Spins to `grid` in `time` seconds, or at its own pace. From reel `tense` on the drums turn longer and burn, because one star is missing. */
+  async spin(grid: Grid, { tense = 99, time = 0, stars = true } = {}): Promise<void> {
     this.clearWins(); this.setDisplay(this.free ? null : 'Viel Glück', null); this.bulbMode = 'run';
     this.play('spin'); void this.mix.hold('roll', 0.8);
+    // The last drum stops a little early, so that it can bounce.
+    const quick = time ? (time * 0.88) / (0.62 + (this.reels.length - 1) * 0.2) : 1;
     let seen = 0;
-   
     await Promise.all(this.reels.map(async (reel, c) => {
-      const slow = c >= tense ? c - tense + 1 : 0, d = (0.62 + c * 0.2) * quick + (slow ? 1.75 * slow : 0);
-      reel.load(grid[c]!, Math.round((0.62 + c * 0.2) * quick * 21 + slow * 1.75 * 24));
+      const slow = c >= tense ? c - tense + 1 : 0, long = 1.75 * Math.max(0.6, Math.min(1, quick * 1.6)), d = (0.62 + c * 0.2) * quick + (slow ? long * slow : 0);
+      reel.load(grid[c]!, Math.round((0.62 + c * 0.2) * quick * 21 + slow * long * 24));
       const n = reel.distance; let last = 0;
       const turn = this.clock.run(d, (x) => {
         // Winds up a little, then runs evenly.
         const go = x * d, up = 0.16, s = go < up ? -0.35 * Math.sin((go / up) * Math.PI * 0.5) : -0.35 + ((go - up) / (d - up)) * (n + 0.35);
         reel.move(n - s, Math.max(0.004, go - last)); last = go;
       });
-      if (slow) void this.tension(c, d - 1.75);
+      if (slow) void this.tension(c, d - long, long);
       await turn;
       this.play('stop', { rate: 1 - c * 0.02, pan: (c / (this.reels.length - 1) - 0.5) * 0.7, gap: 0 });
       this.shake = Math.max(this.shake, 1.6);
       if (c === this.reels.length - 1) this.mix.end('roll');
       if (stars) grid[c]!.forEach((id, r) => { if (id === 'sc') void this.star({ c, r }, seen++); });
-      await this.clock.run(0.24, (x) => reel.move(-0.16 * Math.sin(x * Math.PI) * (1 - x * 0.4), 1), ease.out);
+      await this.clock.run(0.24 * Math.max(0.4, Math.min(1, quick * 1.5)), (x) => reel.move(-0.16 * Math.sin(x * Math.PI) * (1 - x * 0.4), 1), ease.out);
       reel.show(grid[c]!);
     }));
 
     this.bulbMode = 'idle';
   }
   /** Fire climbs up behind a reel that may bring the last star. */
-  private async tension(c: number, after: number): Promise<void> {
+  private async tension(c: number, after: number, long: number): Promise<void> {
     const plate = this.plates.children[c]!, b = this.box, heat = this.wantHeat;
     await this.clock.wait(after);
     this.play('tension', { gap: 0 }); this.wantHeat = 0.9; this.mix.duck(0.35);
     this.reels.forEach((r, i) => { r.root.tint = i === c ? 0xffffff : 0x8a7068; });
-    await this.clock.run(1.75, (x) => {
+    await this.clock.run(long, (x) => {
       plate.alpha = 0.35 + x * 0.65 * (0.8 + 0.2 * Math.sin(x * 60)); this.shake = Math.max(this.shake, x * 2.2);
       for (const side of [0, 1]) if (Math.random() < 0.6) this.sparks.add({ tex: light.spark, x: b.x + (c + side) * b.cw, y: b.y + b.h, vx: between(-20, 20), vy: -between(200, 480), life: between(0.5, 1), size: between(6, 15), end: 2, tint: pick(EMBER), sway: 40 });
     });
@@ -254,8 +258,8 @@ export class GlutScene {
     this.play((['star1', 'star2', 'star3'] as const)[Math.min(2, n)]!, { gap: 0 });
     const p = this.at(x); this.burst(p.x, p.y, 16, 0.8); this.hop = 1;
     const ring = this.glow(x, 0xffc23a, light.ring);
-    await this.clock.run(0.6, (k) => { ring.scale.set((this.box.cw * (0.6 + k * 1.3)) / 256); ring.alpha = 1 - k; }, ease.out);
-    ring.destroy();
+    await this.clock.run(0.6, (k) => { if (ring.destroyed) return; ring.scale.set((this.box.cw * (0.6 + k * 1.3)) / 256); ring.alpha = 1 - k; }, ease.out);
+    if (!ring.destroyed) ring.destroy();
   }
   private glow(x: Cell, tint: number, tex = light.glow): Sprite {
     const s = this.glows.addChild(new Sprite(tex)), p = this.local(x); s.anchor.set(0.5); s.position.set(p.x, p.y); s.tint = tint; s.scale.set((this.box.cw * 1.5) / tex.width); return s;
@@ -266,8 +270,8 @@ export class GlutScene {
 
   // --- wins ---
 
-  /** Shows the winning lines, all at first and then one after another. */
-  async wins(wins: readonly Win[], amount: number, bet: number): Promise<void> {
+  /** Shows the winning lines, all at first and then one after another. With `time` they all stay until the next spin. */
+  async wins(wins: readonly Win[], amount: number, bet: number, { time = 0 } = {}): Promise<void> {
     if (!wins.length) return;
     const lit = new Map<string, Cell>(); for (const w of wins) for (const x of w.cells) lit.set(`${x.c},${x.r}`, x);
     this.reels.forEach((reel, c) => { for (let r = 0; r < 3; r++) reel.face(r).tint = lit.has(`${c},${r}`) ? 0xffffff : 0x6a4a44; });
@@ -276,7 +280,8 @@ export class GlutScene {
     this.bulbMode = 'win'; this.hop = 1; this.wantHeat = Math.max(this.wantHeat, Math.min(0.9, 0.35 + size * 0.03));
     this.play(size < 2 ? 'win1' : size < 6 ? 'win2' : 'win3');
 
-    void this.count(amount, Math.min(1.1, 0.35 + size * 0.06));
+    void this.count(amount, Math.min(time || 1.1, 0.35 + size * 0.06));
+    if (time) { await this.clock.run(time * 0.45, (x) => this.drawLines(wins, x), ease.inOut); return; }
     await this.clock.run(0.42, (x) => this.drawLines(wins, x), ease.inOut);
 
     await this.clock.wait(0.5);
@@ -318,14 +323,14 @@ export class GlutScene {
   }
 
   /** The big moment: the word slams in, the amount counts up and climbs through the steps. A tap goes to the end. */
-  async bigWin(amount: number, bet: number): Promise<void> {
-    const steps = TIERS.filter((s) => amount / bet >= s.from);
+  async bigWin(amount: number, bet: number, level?: number): Promise<void> {
+    const steps = level ? TIERS.slice(0, level) : TIERS.filter((s) => amount / bet >= s.from), brisk = level ? 0.55 : 1;
     if (!steps.length) return;
     this.partying(true); this.mix.duck(0.22); this.bulbMode = 'win'; this.word.visible = this.sum.visible = true;
     void this.clock.run(0.3, (x) => { this.dark.alpha = x * 0.92; this.rays.alpha = x * 0.55; this.rays2.alpha = x * 0.35; });
     let from = 0, hurry = false; this.skip = () => { hurry = true; };
     for (const [i, s] of steps.entries()) {
-      const to = i === steps.length - 1 ? amount : steps[i + 1]!.from * bet, power = i + 1;
+      const to = i === steps.length - 1 ? amount : Math.min(steps[i + 1]!.from * bet, (amount * (i + 1)) / steps.length), power = i + 1;
       this.play((['tier1', 'tier2', 'tier3'] as const)[i]!, { gap: 0 });
       this.word.texture = this.art.words[s.word]; const k = this.wordScale();
       this.sum.y = this.word.y + this.wordHeight * 0.5 + this.unit * 0.55;
@@ -334,14 +339,14 @@ export class GlutScene {
       const big = Math.max(this.w, this.h) * (0.9 + power * 0.25); this.rays.scale.set(big / 640); this.rays2.scale.set(big / 760); this.bigGlow.scale.set((this.unit * (5 + power * 1.6)) / 128);
       this.burst(this.word.x, this.word.y, 26 + power * 16, 1.1 + power * 0.35); this.fountain(10 + power * 9); this.rain = [0, 9, 26][i]!;
       const start = from; let t = 0, due = 0;
-      await new Promise<void>((done) => { const step = () => { void this.clock.run(0.03, () => {}).then(() => { t += 0.03; const x = Math.min(1, hurry ? 1 : t / s.time); const v = start + (to - start) * x; this.sum.write(this.money(Math.round(v))); this.play('tick', { gap: 0.06, rate: 1 + i * 0.12 + x * 0.1 });
+      await new Promise<void>((done) => { const step = () => { void this.clock.run(0.03, () => {}).then(() => { t += 0.03; const x = Math.min(1, hurry ? 1 : t / (s.time * brisk)); const v = start + (to - start) * x; this.sum.write(this.money(Math.round(v))); this.play('tick', { gap: 0.06, rate: 1 + i * 0.12 + x * 0.1 });
         if ((due -= 0.03) < 0) { due = 0.32 - i * 0.07; this.fountain(3 + i * 2); this.play('coin', { rate: between(0.92, 1.1), volume: 0.45, pan: between(-0.6, 0.6), gap: 0.05 }); } if (x < 1) step(); else done(); }); }; step(); });
       from = to;
     }
     this.play('total'); this.shake = 14; this.burst(this.sum.x, this.sum.y, 40, 1.5); this.fountain(24);
     await this.clock.run(0.5, (x) => this.sum.scale.set(1 + 0.35 * Math.sin(x * Math.PI)), ease.out);
     this.rain *= 0.4; this.skip = null;
-    await this.clock.wait(1.5);
+    await this.clock.wait(1.5 * brisk);
     this.rain = 0;
     await this.clock.run(0.4, (x) => { this.party.alpha = this.front.alpha = 1 - x; this.word.alpha = 1 - x; this.sum.alpha = 1 - x; });
     this.partying(false); this.word.visible = this.sum.visible = false; this.party.alpha = this.front.alpha = this.sum.alpha = 1; this.cheering = 0; this.mix.duck(1); this.clearHeat();
@@ -362,13 +367,15 @@ export class GlutScene {
   // --- free spins ---
 
   /** The three stars celebrate before the start screen comes. */
-  async starsWon(cells: readonly Cell[]): Promise<void> {
+  async starsWon(cells: readonly Cell[], added = 0, again = false): Promise<void> {
+    if (again) this.setDisplay(`+${added} Freispiele`, null);
     this.mix.duck(0.15); this.play('free'); this.bulbMode = 'win'; this.wantHeat = 1; this.cheering = 2.4; this.hop = 1;
     this.reels.forEach((reel, c) => { for (let r = 0; r < 3; r++) reel.face(r).tint = cells.some((x) => x.c === c && x.r === r) ? 0xffffff : 0x4a302c; });
     for (const x of cells) { this.glow(x, 0xffa01e); const s = this.reels[x.c]!.face(x.r); this.pulsing.push({ sprite: s, s: s.scale.x * 1.08, sy: s.scale.y * 1.08 }); }
     for (let k = 0; k < 3; k++) { this.shake = 7 + k * 3; for (const x of cells) { const p = this.at(x); this.burst(p.x, p.y, 14, 1 + k * 0.3); } await this.clock.wait(0.3); }
     if (!this.calm) this.flash.alpha = 0.5; this.shake = 16;
-    await this.clock.wait(0.9);
+    await this.clock.wait(again ? 0.4 : 0.9);
+    if (again) this.mix.duck(1);
   }
   /** Dims the stage for a screen in front of it. */
   async curtain(on: boolean): Promise<void> {
@@ -407,8 +414,26 @@ export class GlutScene {
       box.addChild(g, rim, s); box.position.set(p.x, p.y);
     }
   }
-  note(text: string): void { if (!this.display.visible || !this.carried) this.setDisplay(text, null); }
-  enter(free: boolean): void { this.free = free ? 1 : 0; this.clearWins(); this.heat = this.wantHeat; }
+  async marks(slot: SlotLike): Promise<void> { await this.stick((slot as unknown as GlutSlot).sticky); }
+  enter(free: boolean, slot?: SlotLike): void {
+    this.free = free ? 1 : 0; this.clearWins(); this.heat = this.wantHeat; this.frame.tint = free ? 0xffd9c0 : 0xffffff;
+    if (!free || !slot) return;
+    this.carried = slot.freeSum; this.sticky = (slot as unknown as GlutSlot).sticky.map((x) => ({ ...x })); this.placeStuck();
+    if (this.carried) this.setDisplay(null, this.carried); else this.setDisplay('Freispiele', null);
+  }
+  /** Words on a red-hot plate over the reels. */
+  async toast(text: string, big = false): Promise<void> {
+    const room = this.box.w * 0.98, box = this.root.addChild(new Container()), plate = new Graphics(), glow = new Sprite(light.glow);
+    const t = new Text({ text, style: { fontFamily: "'Alfa Slab One', serif", fontSize: this.unit * (big ? 0.62 : 0.46), fill: '#ffe08a', align: 'center', lineHeight: this.unit * (big ? 0.78 : 0.6), stroke: { color: '#4a0c04', width: this.unit * 0.09, join: 'round' }, wordWrap: true, wordWrapWidth: room } });
+    t.anchor.set(0.5); t.scale.set(Math.min(1, room / t.width)); glow.anchor.set(0.5); glow.blendMode = 'add'; glow.tint = 0xff5a14; glow.alpha = 0.7; glow.width = room * 1.7; glow.height = t.height * 3.4;
+    plate.roundRect(-room / 2 - 10, -t.height / 2 - 14, room + 20, t.height + 28, this.unit * 0.16).fill({ color: 0x2a0905, alpha: 0.9 }).stroke({ color: 0xffb02e, width: 3 });
+    box.addChild(glow, plate, t); box.position.set(this.middle, this.box.y + this.box.h * 0.45);
+    this.hop = 1; this.shake = Math.max(this.shake, big ? 14 : 7); if (big) { this.cheering = 2.6; this.fountain(40); } this.burst(box.x, box.y, big ? 60 : 26, big ? 1.8 : 1.1);
+    await this.clock.run(0.28, (x) => { box.scale.set(1.7 - 0.7 * x); box.alpha = Math.min(1, x * 3); }, ease.back);
+    await this.clock.wait(big ? 1.5 : 0.65);
+    await this.clock.run(0.2, (x) => { box.alpha = 1 - x; });
+    box.destroy({ children: true });
+  }
   coinsBurst(): void { this.fountain(30); }
   destroy(): void { this.clock.stop(); this.mix.endAll(); this.root.destroy({ children: true }); }
 }

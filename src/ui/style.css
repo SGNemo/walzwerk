@@ -42,7 +42,8 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .card canvas { grid-area: 3 / 2; align-self: end; }
 .card .price { grid-area: 3 / 1; align-self: end; font-size: 15px; font-weight: 700; color: var(--gold); }
 .card.later { opacity: .55; }
-.card.later .price { font-size: 13px; color: var(--dim); }
+.card.later .price { grid-column: 1 / -1; font-size: 12px; letter-spacing: -.02em; white-space: nowrap; color: var(--dim); }
+.card.later canvas { display: none; }
 .card.can { border-color: rgba(255, 211, 92, .6); }
 .card.ready { border-color: var(--gold); background: #2b2209; box-shadow: 0 0 14px rgba(255, 211, 92, .4); animation: ready 1.1s infinite alternate; }
 .card.ready p { color: #ece2c4; }
@@ -100,6 +101,9 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 @keyframes rise { from { opacity: 0; transform: scale(1.08); } }
 #note { position: absolute; left: 50%; bottom: 8px; translate: -50% 0; width: min(420px, calc(100% - 20px)); display: grid; gap: 8px; justify-items: center; padding: 10px 14px; text-align: center; font-size: 15px; border-radius: 14px; border: 1.5px solid var(--gold); background: #1d1808f2; }
 #note button { min-height: 40px; padding: 0 16px; border-radius: 10px; border: 0; background: var(--gold); color: #2a1a00; font-weight: 700; }
+#wait { position: absolute; inset: 0; margin: auto; height: 1.4em; text-align: center; color: var(--dim); }
+#cash { display: none; }
+#game.auto #spin { display: none; }
 [hidden] { display: none !important; }
 
 /* Lobby */
@@ -135,6 +139,8 @@ dialog::backdrop { background: rgba(4, 6, 14, .55); }
 dialog h2 { margin: 0 0 10px; font-size: 28px; line-height: 1.1; font-weight: 700; color: var(--gold); text-wrap: balance; }
 dialog p { margin: 0 0 12px; color: #d3daf2; }
 dialog .gain { font-size: 40px; font-weight: 700; line-height: 1.1; color: var(--gold); }
+.slider { display: grid; grid-template-columns: 74px 1fr; align-items: center; min-height: 44px; }
+.slider input { width: 100%; height: 32px; margin: 0; accent-color: var(--gold); }
 dialog .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 dialog button { flex: 1 1 auto; min-height: 48px; padding: 8px 18px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--panel); font-weight: 600; }
 dialog button.main { background: var(--gold); border-color: var(--gold); color: #2a1a00; font-weight: 700; }

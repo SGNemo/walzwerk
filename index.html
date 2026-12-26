@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#070a14">
 <title>Walzwerk</title>
-<meta name="claude:search" content="Walzwerk ist ein spielbares Incremental im Browser: Drei Slots mit eigenen Regeln, Gewinnlinien, platzende Gruppen und wachsende Walzen. Jeder Dreh kostet Einsatz aus einer Kasse in Spiel-Euro, Upgrades bauen die Slots aus, ein Geldziel schaltet den nächsten frei. Kleines Einkommen läuft auch bei geschlossenem Spiel. Kein echtes Geld, keine Käufe. Dunkler Neon-Look mit Münzen und Funken.">
+<meta name="claude:search" content="Walzwerk ist ein spielbares Incremental im Browser: Drei Slots mit eigenen Regeln, Gewinnlinien, platzende Gruppen und wachsende Walzen. Jeder Dreh kostet Einsatz aus einer Kasse in Spiel-Euro, Upgrades bauen die Slots aus, ein Geldziel schaltet den nächsten frei. Kleines Einkommen läuft auch bei geschlossenem Spiel. Kein echtes Geld, keine Käufe. Glut hat eine gemalte Schmiede mit Figur, Musik und Effekten, die anderen Slots einen dunklen Neon-Look.">
 </head>
 <body>
 <div id="lobby" hidden></div>
@@ -20,10 +20,12 @@
   </header>
   <main id="stage">
     <div id="note" role="status" hidden><span></span><button type="button"></button></div>
+    <p id="wait" role="status" hidden></p>
     <section id="overlay" aria-live="polite" hidden></section>
   </main>
   <section id="shop" aria-label="Upgrades"></section>
   <footer id="bar">
+    <div id="cash"><small>Kasse</small><b></b><i></i></div>
     <div id="stake" role="group" aria-label="Einsatz">
       <button id="less" type="button" aria-label="Einsatz senken">−</button>
       <span><small>Einsatz</small><b id="stakeText"></b></span>
