@@ -15,4 +15,5 @@ Qwen-Image-2.1 ist wegen seiner reinen Forschungslizenz nicht verwendbar.
 - Von Hand nachbearbeitet: Öse der Glocke, abgelöste Flamme am Logo, Kantenlicht der Kohle.
 - Die Skripte sind die benutzten Arbeitsskripte. Ihre Pfade (`m/`, `mus/`, `cut/`, `roh/`) gelten relativ zu einem Arbeitsordner.
 - Musik: normal 105 bpm, e-Moll. Freispiele 132 bpm, h-Moll. Fanfare G-Dur. Gemessen.
-- Asche (`st`) fehlt noch, die ersten Versuche enthielten Schriftzeichen.
+- Asche: zweiter Versuch, Schatten und breiter Rand mit `skripte/asche.py` entfernt.
+- Die Vorgaben für die Musik von Juwelen und Wildwuchs stehen in `art/gemalt/musik.json` (ACE-Step 1.5 turbo, MIT).
