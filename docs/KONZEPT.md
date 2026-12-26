@@ -10,7 +10,7 @@ Ein Incremental mit drei Slots wie auf einer Casino-Seite: Jeder hat ein eigenes
 
 1. **Lobby** mit drei Kacheln. Der erste Slot ist offen, das Geldziel eines Slots öffnet den nächsten. Zurück geht es jederzeit, jeder Slot behält seinen Ausbau und wartende Freispiele.
 2. **Kasse in Spiel-Euro**, gerechnet in ganzen Cent. Start mit 5 €. Jeder normale Dreh kostet Einsatz, Freispiele kosten nichts.
-3. **Upgrades** kosten Geld aus der Kasse, sind alle kaufbar, viele mehrstufig. Eingebaut wird nach der laufenden Runde.
+3. **Upgrades** kosten Geld aus der Kasse, sind alle kaufbar, viele mehrstufig. Eingebaut wird nach der laufenden Runde. Am Anfang gehen sie nacheinander auf, jeweils ab einem Betrag, den man in diesem Slot gewonnen hat. Die Karte zeigt ihn („Erst: 25 € Gewinn“). Lange vor dem Geldziel ist alles offen.
 4. **Geldziel:** Es zählt alles Gewonnene, nicht der Kassenstand. Einsätze und Käufe werfen also nie zurück. Jedes Ziel gibt dauerhaft 25 % mehr auf alle Gewinne in allen Slots.
 5. **Nebenverdienst** läuft immer, auch bei geschlossenem Spiel, bis zu 3 Stunden am Stück, mit Upgrades bis zu 9. Geschaffte Slots und das Upgrade „Nebenverdienst“ erhöhen ihn. Beim Zurückkommen zeigt ein Fenster, was dazukam.
 6. **Reicht das Geld nicht**, pausiert Auto, sagt, wie lange es noch dauert, und bietet einen kleineren Einsatz oder den Weg in die Lobby an.
@@ -54,11 +54,13 @@ Kein echtes Geld, keine Käufe.
 | | Glut | Juwelen | Wildwuchs |
 | --- | --- | --- | --- |
 | Käufe | 33 | 35 | 40 |
-| Zeit bis zum Ziel, Median | 12:26 | 11:52 | 12:42 |
-| 8 von 10 Spielen | 10:28 bis 15:14 | 9:37 bis 14:03 | 11:05 bis 14:37 |
-| Mindestens einmal pleite, wenn er alles ausgibt | 94 % | 44 % | 23 % |
-| Pleite zusammen im Schnitt | 81 s | 31 s | 10 s |
-| Mindestens einmal pleite, wenn er 5 Einsätze behält | 7 % | 2 % | 0 % |
+| Zeit bis zum Ziel, Median | 13:48 | 13:34 | 15:46 |
+| Abstand der ersten 12 Käufe, Median | 25 s | 23 s | 25 s |
+| 8 von 10 Abständen | 12 bis 39 s | 8 bis 42 s | 10 bis 44 s |
+| Zeit bis zum Ziel, 8 von 10 Spielen | 11:50 bis 16:04 | 11:37 bis 15:36 | 13:54 bis 17:39 |
+| Mindestens einmal pleite, wenn er alles ausgibt | 59 % | 21 % | 18 % |
+| Pleite zusammen im Schnitt | 28 s | 9 s | 8 s |
+| Mindestens einmal pleite, wenn er 5 Einsätze behält | 3 % | 0 % | 0 % |
 
 Deshalb leuchtet ein Upgrade erst, wenn nach dem Kauf noch fünf Einsätze übrig sind. Kaufen kann man es schon vorher.
 
@@ -66,12 +68,13 @@ Deshalb leuchtet ein Upgrade erst, wenn nach dem Kauf noch fünf Einsätze übri
 
 **Wirkung der Upgrades:** Jede Stufe hebt auf halbem Ausbau den Gewinn pro Sekunde, die schwächsten um rund 2 bis 6 % (Asche raus 1, Vorgewärmt 2, Mehr Sterne 1), die stärksten um mehr als das Doppelte (Größeres Feld 2, Vierte Reihe). Werte unter 5 % liegen nah am Messrauschen. `npm run sim` zeigt jede Stufe einzeln.
 
-**Bekannte Schwächen:** Die ersten vier bis acht Käufe eines Slots gehen auf einmal, weil man mit Geld ankommt. Voll ausgebaut kommen Freispiele auf Juwelen und Wildwuchs etwa alle 12 bis 14 Drehs.
+**Bekannte Schwächen:** Ein großer Gewinn am Anfang öffnet manchmal zwei Upgrades auf einmal, rund jeder zehnte Kauf kommt deshalb in unter 10 Sekunden. Voll ausgebaut kommen Freispiele auf Juwelen und Wildwuchs etwa alle 12 bis 14 Drehs.
 
 ## Was frühere Fassungen gezeigt haben
 
 - Bei Zielen mit Dreh-Limit entscheidet viel Glück. Ein Geldziel ohne Limit entschärft das.
 - Mehr teure Symbole auf die Walzen zu legen bringt fast nichts, weil es die häufigen verdünnt. Besser zahlen sie mehr.
+- Den Anfang kann man nicht über Preise strecken. Man bringt rund 480 € in einen Slot mit, der anfangs wenige Cent pro Sekunde einbringt. Preise, die das Geld aufbrauchen, wären danach minutenlang unbezahlbar.
 - Upgrades müssen per Simulation gemessen werden, das Bauchgefühl lag oft daneben.
 
 ## Rückmeldungen aus den Tests

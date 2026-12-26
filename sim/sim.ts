@@ -47,6 +47,8 @@ if (games) {
       console.log(`  Kasse bei Ankunft ${euro(q((x) => x.start))}, am Ziel ${euro(q((x) => x.end))}. Freispiel-Runden ${q((x) => x.frees)}, große Gewinne ${num(mean((x) => x.parties[0]), 1, 0)}, Mega ${num(mean((x) => x.parties[1]), 1, 0)}`);
       console.log(`  Pleite in ${num((100 * list.filter((x) => x.broke).length) / list.length, 0, 0)} % der Spiele, im Schnitt ${num(mean((x) => x.broke), 1, 0)}-mal und zusammen ${num(mean((x) => x.brokeTime), 0, 0)} s, längste Pause ${num(q((x) => x.longest, 0.9), 0, 0)} s (9 von 10 Spielen darunter)`);
       const at = list.map((r) => r.bought.map((b) => b.at)), n = Math.max(...at.map((l) => l.length));
+      const gaps = list.flatMap((r) => r.bought.slice(1, 13).map((b, k) => b.at - r.bought[k]!.at));
+      console.log(`  Abstand der ersten 12 Käufe: Mitte ${num(quantile(gaps, 0.5), 0, 0)} s, 8 von 10 zwischen ${num(quantile(gaps, 0.1), 0, 0)} und ${num(quantile(gaps, 0.9), 0, 0)} s, längster ${num(quantile(gaps, 1), 0, 0)} s, unter 10 s ${num((100 * gaps.filter((x) => x < 10).length) / gaps.length, 0, 0)} %`);
       if (!reserve) console.log(`  Käufe nach ${Array.from({ length: n }, (_, k) => clock(quantile(at.map((l) => l[k] ?? NaN), 0.5))).join(' ')}`);
     });
   }

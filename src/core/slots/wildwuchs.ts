@@ -100,6 +100,7 @@ export const WILDWUCHS: SlotDef<WildwuchsBuild> = {
   freeName: 'Wachsende Walzen', freeText: 'Jeder Gewinn schiebt eine Reihe dazu. Je höher die Walzen, desto mehr Wege.',
   symbols: { a: 'Blatt', b: 'Tropfen', c: 'Beere', d: 'Blüte', e: 'Krone', wi: 'Joker', sc: 'Stern', st: 'Stein' },
   goal: 50000000, reward: 60,
+  opens: { growth: [25000, 1500000], reel: [70000, 2400000], row: [130000], side: [230000], free: [350000], leaf: [480000], tempo: [630000], joker: [800000], stake: [1000000], pay: [1250000], more: [1700000], high: [1900000], gold: [2100000], tower: [2700000], sweep: [3000000], stars: [3300000], wide: [3600000], crown: [3900000] },
   upgrades: [
     { id: 'reel', title: 'Neue Walze', text: (n) => `Walze ${n + 3} kommt dazu. Mehr Wege, und lange Gewinne zahlen mehr.`, costs: [60000, 350000] },
     { id: 'row', title: 'Vierte Reihe', text: () => 'Ein Symbol mehr auf jeder Walze, viel mehr Wege.', costs: [60000] },

@@ -108,6 +108,7 @@ export const GLUT: SlotDef<GlutBuild> = {
   freeName: 'Klebende Joker', freeText: 'Ein Joker klebt von Anfang an. Jeder weitere, der landet, bleibt bis zum Schluss kleben.',
   symbols: { a: 'Kohle', b: 'Funke', c: 'Glocke', d: 'Flamme', e: 'Sieben', wi: 'Joker', sc: 'Stern', st: 'Asche' },
   goal: 120000, reward: 1,
+  opens: { ash: [300, 4500], reel: [600, 8000], coal: [900, 7300], joker: [1300], side: [1700], free: [2100], lines: [0, 2500], tempo: [3000, 6900], pay: [3500], seven: [4000], stake: [5000], more: [5500], fire: [6000], stars: [6500] },
   upgrades: [
     { id: 'lines', title: 'Mehr Linien', text: (n) => `${LINE_COUNT[n]} statt ${LINE_COUNT[n - 1]} Gewinnlinien.`, costs: [50, 200, 3000] },
     { id: 'reel', title: 'Neue Walze', text: (n) => `Walze ${n + 3} kommt dazu. ${n === 1 ? 'Vier in Folge zahlen eineinhalbmal' : 'Fünf in Folge zahlen doppelt'} so viel.`, costs: [120, 1000] },
