@@ -52,5 +52,5 @@ Effekte je Slot: Dreh, Walze stoppt (bei Juwelen: Stein landet), Gewinn klein, G
 - Die Unterkante der Walzen bleibt fest, Reihen kommen oben dazu. Ab der Höhe, die am Handy fehlt, werden die Felder flacher.
 - `art/pack_wildwuchs.py` schneidet die gemalten Symbole entlang der schwarzen Kontur aus und packt sie samt Hintergründen und Lobby-Bild. Kästen und Bodenschatten fallen dabei weg.
 - `art/cut_wildwuchs.py` zerlegt das gemalte Chamäleon in Körper und zwei Arme und entfernt den Schatten. Pupillen, offenes Maul und Zunge zeichnet das Spiel.
-- Rahmen, Blätter und Rufe zeichnet `paint.ts`. Musik fehlt noch.
+- Rahmen, Blätter und Rufe zeichnet `paint.ts`.
 - Für neue Bildaufträge das Wort „slot“ weglassen, sonst malt das Modell einen Kasten um das Motiv.
