@@ -1,173 +1,203 @@
 import { describe, expect, it } from 'vitest';
-import { C, Game, MACHINES, parseSave, rng32, treeOf } from '../src/core/index.ts';
-import type { GameEvents, UpgradeId } from '../src/core/index.ts';
+import { Game, MONEY, parseSave, rng32, SLOTS } from '../src/core/index.ts';
+import type { GameEvents, Place } from '../src/core/index.ts';
+import { money, price, span } from '../src/view/format.ts';
 
-const game = (seed = 1, fx?: GameEvents) => new Game(rng32(seed), fx);
-const run = (g: Game, seconds: number) => { for (let t = 0; t < seconds; t += 0.05) g.tick(0.05); };
-/** Plays on until the goal is reached, buying the left side of every fork. */
-function finish(g: Game) {
-  for (let i = 0; i < 200_000 && !g.won; i++) {
-    g.tick(0.05);
-    const n = g.tree.map((s) => s.nodes[0]!).find((x) => x.state === 'open');
-    if (n) g.buy(n.id);
-  }
-  expect(g.won).toBe(true);
+const T0 = 1.7e12;
+function game(seed = 1, fx?: GameEvents): Game & { place: Place } {
+  const g = new Game(rng32(seed), fx);
+  g.settle(T0);
+  g.enter(0);
+  return g as Game & { place: Place };
 }
+const run = (g: Game, seconds: number) => { for (let t = 0; t < seconds; t += 0.05) g.tick(0.05); };
+const until = (g: Game, ok: () => boolean) => { for (let i = 0; i < 2e5; i++) { if (ok()) return; g.tick(0.05); } throw new Error('Nie eingetreten'); };
+const again = (g: Game) => new Game(rng32(9), {}, parseSave(JSON.stringify(g.toSave())));
 
-describe('Baum', () => {
-  it('ist bei jedem Automaten sinnvoll aufgebaut', () => {
-    for (const [mi, m] of MACHINES.entries()) {
-      const ids = treeOf(mi, []).flatMap((s) => s.nodes.map((n) => n.id));
-      expect(new Set(ids).size).toBe(ids.length);
-      const costs = m.tree.map((s) => s.cost);
-      expect(costs).toEqual([...costs].sort((a, b) => a - b));
-      expect(m.goal).toBeGreaterThan(costs.reduce((a, b) => a + b, 0));
-    }
-    const sizes = MACHINES.map((m) => m.tree.length);
-    expect(sizes).toEqual([...sizes].sort((a, b) => a - b));
-    expect(new Set(sizes).size).toBe(sizes.length);
+describe('Einsatz', () => {
+  it('geht bei jedem Dreh ab, Gewinne kommen dazu, alles in ganzen Cent', () => {
+    let spins = 0, won = 0;
+    const g = game(2, { spin: (free) => { if (!free) spins++; }, win: (_w, amount) => { won += amount; expect(Number.isInteger(amount)).toBe(true); } });
+    g.cash = 100000;
+    run(g, 300);
+    expect(spins).toBeGreaterThan(100);
+    expect(g.cash).toBe(100000 - spins * 10 + won);
+    expect(g.place.earned).toBe(won);
   });
-  it('sperrt die andere Seite einer Gabelung, ohne den Stamm aufzuhalten', () => {
+  it('Freispiele kosten nichts und behalten ihren Einsatz', () => {
+    const bets: number[] = [];
+    const g = game(3, { spin: (free) => { if (free) bets.push(g.place.bet); } });
+    g.cash = 1e7;
+    for (const id of ['reel', 'free', 'stake']) expect(g.buy(id)).toBe(true);
+    until(g, () => g.place.slot.phase === 'offer');
+    const { cash, place } = g, { earned, bet } = place;
+    expect(bet).toBe(15);
+    g.changeStake(-1);
+    until(g, () => place.slot.phase === 'summary');
+    expect(g.cash - cash).toBe(place.earned - earned);
+    expect(new Set(bets)).toEqual(new Set([15]));
+  });
+  it('ohne Geld pausiert Auto und läuft weiter, sobald es reicht', () => {
     const g = game();
-    g.coins = 1e6;
-    const [left, right] = (g.def.tree[1] as { fork: readonly [UpgradeId, UpgradeId] }).fork;
-    expect(g.buy(left)).toBe(false); // the fourth reel comes first
-    expect(g.buy('casc')).toBe(false);
-    expect(g.buy('col4')).toBe(true);
-    expect(g.buy('casc')).toBe(true); // forks can wait
-    expect(g.buy(right)).toBe(true);
-    expect(g.node(left)!.state).toBe('shut');
-    expect(g.buy(left)).toBe(false);
-    expect(g.buy(right)).toBe(false);
-  });
-  it('verkauft nichts auf Pump', () => {
-    const g = game();
-    g.coins = 34;
-    expect(g.buy('col4')).toBe(false);
-    expect(g.coins).toBe(34);
-  });
-  it('baut erst nach dem Dreh ein', () => {
-    const built: UpgradeId[] = [];
-    const g = game(3, { built: (id, _c, grew) => { built.push(id); expect(grew).toBe(true); } });
-    while (g.slot.phase !== 'stop') g.tick(0.05);
-    g.coins = 1000;
-    g.buy('col4');
-    g.tick(0.05);
-    expect([built, g.M.cols]).toEqual([[], 3]);
+    g.cash = 4;
     run(g, 5);
-    expect([built, g.M.cols, g.slot.grid.length]).toEqual([['col4'], 4, 4]);
+    expect([g.place.slot.broke, g.cash]).toEqual([true, 4]);
+    const wait = g.waiting;
+    expect(wait).toBeCloseTo(20, 0);
+    g.settle(T0 + (wait + 1) * 1000);
+    until(g, () => g.place.slot.phase === 'stop');
+    expect(g.place.slot.broke).toBe(false);
+  });
+});
+
+describe('Nebenverdienst', () => {
+  it('zahlt nach Zeit, höchstens die Obergrenze, und zählt nicht fürs Geldziel', () => {
+    const g = game();
+    expect(g.settle(T0 + 100_000).cents).toBe(30);
+    const back = g.settle(T0 + 100_000 + 48 * 3600_000);
+    expect(back).toMatchObject({ capped: true, seconds: MONEY.HOURS * 3600, cents: MONEY.HOURS * 3600 * MONEY.PASSIVE });
+    expect(g.place.earned).toBe(0);
+  });
+  it('verliert in kleinen Schritten nichts', () => {
+    const g = game();
+    let sum = 0;
+    for (let i = 1; i <= 6000; i++) sum += g.settle(T0 + i * 16).cents;
+    expect(sum).toBeGreaterThanOrEqual(28);
+    expect(sum).toBeLessThanOrEqual(29);
+  });
+  it('übersteht eine zurückgestellte Uhr', () => {
+    const g = game(), { cash } = g;
+    expect(g.settle(T0 - 1e9).cents).toBe(0);
+    expect(g.cash).toBe(cash);
+    expect(g.settle(T0 - 1e9 + 100_000).cents).toBe(30);
+  });
+  it('läuft über das Speichern hinweg', () => {
+    const h = again(game());
+    expect(h.settle(T0 + 3600_000).cents).toBe(1080);
+  });
+  it('wächst mit Zielen und Upgrades', () => {
+    const g = game(), before = g.passive;
+    g.places[0]!.won = true;
+    expect(g.passive).toBe(before + SLOTS[0]!.reward);
+    g.cash = 1e6;
+    g.buy('side');
+    run(g, 10);
+    expect(g.passive).toBeGreaterThan(before + SLOTS[0]!.reward);
+    expect(g.passiveHours).toBe(MONEY.HOURS + 1);
+  });
+});
+
+describe('Upgrades', () => {
+  it('kosten sofort und werden erst nach der Runde eingebaut', () => {
+    const g = game();
+    until(g, () => g.place.slot.phase === 'stop');
+    g.cash = 1000;
+    expect(g.buy('reel')).toBe(true);
+    expect(g.cash).toBe(1000 - g.place.def.upgrades.find((u) => u.id === 'reel')!.costs[0]!);
+    g.tick(0.05);
+    expect(g.place.slot.B.cols).toBe(3);
+    run(g, 6);
+    expect([g.place.slot.B.cols, g.place.slot.grid.length]).toEqual([4, 4]);
+  });
+  it('gibt es nicht auf Pump und nicht vor ihrer Voraussetzung', () => {
+    const g = game();
+    g.cash = 49;
+    expect(g.buy('lines')).toBe(false);
+    g.cash = 1e6;
+    expect(g.buy('more')).toBe(false);
+    expect(g.cash).toBe(1e6);
+  });
+  it('sind alle zugleich kaufbar, ohne Gabelung', () => {
+    const g = game();
+    g.cash = 1e9;
+    for (let i = 0; i < 50; i++) for (const o of g.offers(g.place)) if (o.state === 'open') g.buy(o.up.id);
+    expect(g.offers(g.place).every((o) => o.state === 'done')).toBe(true);
   });
 });
 
 describe('Geldziel', () => {
-  it('zählt Verdientes, nicht den Kassenstand', () => {
+  const won = () => { const g = game(); g.place.earned = g.place.def.goal; until(g, () => g.paused); return g; };
+  it('öffnet den nächsten Slot, gibt den Bonus und lässt den alten, wie er war', () => {
     const g = game();
-    run(g, 60);
-    const { earned } = g;
-    g.coins = 1000;
-    g.buy('col4');
-    expect(g.earned).toBe(earned);
+    expect(g.enter(1)).toBe(false);
+    g.cash = 5000;
+    g.buy('lines');
+    g.place.earned = g.place.def.goal;
+    until(g, () => g.paused);
+    expect(g.bonus).toBe(1.25);
+    g.resume();
+    const { cash } = g;
+    expect(g.enter(1)).toBe(true);
+    expect(g.cash).toBe(cash);
+    expect(g.enter(2)).toBe(false);
+    g.enter(0);
+    expect(g.place.levels).toEqual({ lines: 1 });
   });
-  it('führt zu Automat 2 mit 3x3, leerer Kasse, Bonus und Einkommen', () => {
-    const g = game(5);
-    expect(g.next()).toBe(false);
-    finish(g);
-    const { time, lastIncome } = g;
+  it('steht still, bis es weitergeht, und kommt nur einmal', () => {
+    const g = won(), { time } = g.place;
     run(g, 5);
-    expect(g.time).toBe(time); // nothing goes on behind the celebration
-    expect(g.next()).toBe(true);
-    expect(g).toMatchObject({ mi: 1, coins: 0, earned: 0, bought: [], won: false, finished: [lastIncome] });
-    expect(g.M).toMatchObject({ cols: 3, rows: 3, casc: false, unit: MACHINES[1]!.scale * C.TROPHY });
-    expect(lastIncome).toBeGreaterThan(10);
-    expect(g.sideIncome).toBeCloseTo(lastIncome * C.SIDE_SHARE);
-    g.slot.auto = false;
-    run(g, 10);
-    expect(g.coins).toBeCloseTo(g.sideIncome * 10, 0);
+    expect(g.place.time).toBe(time);
+    g.resume();
+    run(g, 20);
+    expect(g.paused).toBe(false);
   });
-  it('lässt den letzten Automaten nach dem Ziel weiterlaufen', () => {
-    const g = game(6);
-    while (g.hasNext) { finish(g); g.next(); }
-    expect(g.mi).toBe(2);
-    finish(g);
-    expect(g.next()).toBe(false);
-    expect(g.keepOn()).toBe(true);
-    const { earned } = g;
-    run(g, 30);
-    expect(g.won).toBe(false);
-    expect(g.earned).toBeGreaterThan(earned);
-    expect(g.M.unit).toBeCloseTo(MACHINES[2]!.scale * C.TROPHY ** 3);
-    expect(parseSave(JSON.stringify(g.toSave()))).not.toBeNull();
-  });
-});
-
-describe('Freispiele', () => {
-  it('melden ihre Summe zusammen mit dem auslösenden Dreh', () => {
-    let won = 0, sum = 0, rounds = 0;
-    const g = game(9, { win: (_w, a) => { won += a; }, round: (t, _p, free) => { sum += t; if (free) rounds++; } });
-    finish(g);
-    expect(rounds).toBeGreaterThan(0);
-    expect(sum).toBe(won);
+  it('geht beim Neuladen mitten in der Feier nicht verloren', () => {
+    const h = again(won());
+    expect([h.paused, h.unlocked(1)]).toEqual([false, true]);
   });
 });
 
 describe('Speichern', () => {
-  it('stellt den Stand wieder her, auch mitten in Freispielen', () => {
-    const g = game(11);
-    finish(g); g.next();
-    while (!(g.slot.rage > 0 && g.slot.sticky.length)) {
-      g.tick(0.05);
-      const n = g.tree.map((s) => s.nodes[1] ?? s.nodes[0]!).find((x) => x.state === 'open');
-      if (n) g.buy(n.id);
+  it('stellt alles wieder her', () => {
+    const g = game(4);
+    g.cash = 1e6;
+    g.buy('lines'); g.buy('stake');
+    run(g, 60);
+    g.leave();
+    const h = again(g);
+    expect(h.toSave()).toEqual(g.toSave());
+  });
+  it('gibt einen Dreh zurück, dessen Walzen noch laufen', () => {
+    const g = game();
+    const { cash } = g;
+    until(g, () => g.place.slot.phase === 'stop');
+    expect([g.cash, g.toSave().cash]).toEqual([cash - 10, cash]);
+  });
+  it('merkt sich Freispiele jedes Slots, wartend und mittendrin', () => {
+    for (const index of [0, 1, 2]) {
+      const g = game(5);
+      g.places.forEach((p) => { p.won = true; });
+      g.enter(index);
+      g.cash = 1e9;
+      for (let i = 0; i < 9; i++) for (const o of g.offers(g.place)) if (['reel', 'field', 'free', 'stars', 'row'].includes(o.up.id)) g.buy(o.up.id);
+      until(g, () => g.place.slot.phase === 'offer');
+      const waiting = again(g).places[index]!.slot;
+      expect([waiting.phase, waiting.left]).toEqual(['offer', g.place.slot.left]);
+      until(g, () => g.place.slot.played >= 3 && g.place.slot.phase === 'idle');
+      const a = g.place.slot, b = again(g).places[index]!.slot;
+      expect([b.left, b.played, b.freeSum, b.rows, b.running]).toEqual([a.left, a.played, a.freeSum, a.rows, true]);
+      expect(b.toSave()).toEqual(a.toSave());
     }
-    const save = parseSave(JSON.stringify(g.toSave()));
-    expect(save).not.toBeNull();
-    const b = new Game(rng32(1), {}, save);
-    expect(b.toSave()).toEqual(g.toSave());
-    expect(b.M.strips).toEqual(g.M.strips);
-    expect(b.slot.rage).toBe(g.slot.rage);
-    expect(b.slot.sticky).toEqual(g.slot.sticky);
-    run(b, 30);
-    expect(b.earned).toBeGreaterThan(g.earned);
   });
-  it('merkt sich gewachsene Walzen', () => {
-    const g = game(12, {});
-    finish(g); g.next(); finish(g); g.next();
-    while (!(g.slot.rage > 0 && g.slot.rows > g.M.rows + 1)) {
-      g.tick(0.05);
-      const n = g.tree.map((s) => s.nodes[0]!).find((x) => x.state === 'open');
-      if (n) g.buy(n.id);
+  it('fängt bei alten oder kaputten Ständen neu an', () => {
+    const good = game().toSave(), slots = (x: object) => [{ ...good.slots[0], ...x }, ...good.slots.slice(1)];
+    expect(parseSave(JSON.stringify(good))).not.toBeNull();
+    for (const bad of [null, '', '{', '{"v":1,"mi":0}', { ...good, cash: -1 }, { ...good, cash: 1.5 }, { ...good, current: 7 }, { ...good, slots: 3 },
+      { ...good, slots: slots({ levels: { lines: 9 } }) }, { ...good, slots: slots({ levels: { more: 1 } }) }, { ...good, slots: slots({ levels: { quatsch: 1 } }) }, { ...good, slots: slots({ free: { left: 500 } }) }]) {
+      expect(parseSave(typeof bad === 'string' || bad === null ? bad : JSON.stringify(bad)), JSON.stringify(bad)).toBeNull();
     }
-    const save = parseSave(JSON.stringify(g.toSave()));
-    expect(save?.free?.rows).toBe(g.slot.rows);
-    const b = new Game(rng32(1), {}, save);
-    expect([b.slot.rows, b.slot.rage, b.earned]).toEqual([g.slot.rows, g.slot.rage, g.earned]);
-    expect(b.slot.grid.every((reel) => reel.length === g.slot.rows)).toBe(true);
-    while (b.slot.rage > 0 || b.slot.hot) b.tick(0.05);
-    expect([b.slot.rows, b.slot.grid[0]!.length]).toEqual([b.M.rows, b.M.rows]);
   });
-  // Written by the version with two machines (pull request 2).
-  const old = { v: 1, coins: 5000, earned: 2e6, finished: [80], time: 600, income: [0, 90000, 70000], free: null };
-  const full = ['col4', 'polish', 'casc', 'gild', 'mult', 'col5', 'five', 'rage', 'gold', 'free4', 'star', 'row4'];
-  it('liest Stände der Version mit zwei Automaten', () => {
-    const mid = parseSave(JSON.stringify({ ...old, mi: 1, earned: 1e5, bought: full.slice(0, 8), won: false, endless: false, free: { left: 2, mult: 1, sticky: [{ c: 3, r: 1 }], sum: 700 } }));
-    const g = new Game(rng32(2), {}, mid);
-    expect(g).toMatchObject({ mi: 1, won: false, earned: 1e5 });
-    expect(g.slot).toMatchObject({ rage: 2, rows: 3, sticky: [{ c: 3, r: 1 }] });
-    run(g, 20);
-    expect(g.earned).toBeGreaterThan(1e5);
+  it('übersteht Unsinn in den Freispielen', () => {
+    const s = game().toSave();
+    for (const extra of [null, 'x', [{ c: 99, r: -1 }, null], { a: 1 }]) {
+      s.slots.forEach((x) => { x.levels = {}; x.free = { left: 2, played: 1, sum: 5, running: true, extra }; });
+      const g = new Game(rng32(1), {}, parseSave(JSON.stringify(s)));
+      g.enter(0);
+      run(g, 30);
+    }
   });
-  it.each([[true, false], [false, true]])('führt von dort zu Automat 3 (won %s, endless %s)', (won, endless) => {
-    const g = new Game(rng32(2), {}, parseSave(JSON.stringify({ ...old, mi: 1, bought: full, won, endless })));
-    expect(g).toMatchObject({ won: true, endless: false, late: endless });
-    expect(g.next()).toBe(true);
-    expect(g).toMatchObject({ mi: 2, coins: 0, earned: 0, late: false, trophies: 2 });
-    run(g, 30);
-    expect(g.earned).toBeGreaterThan(0);
-  });
-  it('fängt bei kaputten Daten neu an', () => {
-    const ok = game().toSave();
-    expect(parseSave(JSON.stringify(ok))).toEqual(ok);
-    for (const bad of [null, '', '{', 'null', '[]', JSON.stringify({ ...ok, v: 2 }), JSON.stringify({ ...ok, mi: 9 }), JSON.stringify({ ...ok, coins: null }),
-      JSON.stringify({ ...ok, bought: ['casc'] }), JSON.stringify({ ...ok, bought: ['col4', 'col4'] }), JSON.stringify({ ...ok, free: { left: -1 } })]) expect(parseSave(bad)).toBeNull();
-  });
+});
+
+it('Beträge sehen aus wie Euro', () => {
+  expect([money(123450), money(5), price(120000), price(150), span(3 * 3600), span(61 * 60)].map((x) => x.replaceAll('\u00a0', ' '))).toEqual(['1.234,50 €', '0,05 €', '1.200 €', '1,50 €', '3 Stunden', '1 Stunde und 1 Minute']);
 });

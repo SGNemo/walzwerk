@@ -1,7 +1,9 @@
-import { C, MACHINES } from '../core/index.ts';
-import type { Game } from '../core/index.ts';
-import { clock } from '../view/format.ts';
-import { $, legend, make } from './Panel.ts';
+import { MONEY } from '../core/index.ts';
+import type { Game, Place, SymbolId } from '../core/index.ts';
+import { clock, money, price, span } from '../view/format.ts';
+import { skinOf } from '../view/skins/index.ts';
+import { SYMBOLS, symbolIcon } from '../view/symbols.ts';
+import { $, make } from './dom.ts';
 
 interface Choice { text: string; kind?: 'main' | 'danger'; run?: () => void }
 
@@ -15,47 +17,60 @@ function open(title: string, body: Node[], choices: Choice[], fixed = false): vo
   })));
   d.oncancel = (e) => { if (fixed) e.preventDefault(); };
   if (!d.open) d.showModal();
+  d.scrollTop = 0;
   d.querySelector<HTMLElement>('button.main')?.focus({ preventScroll: true });
 }
 export const dialogOpen = () => $<HTMLDialogElement>('dialog').open;
 
 const p = (textContent: string) => make('p', { textContent });
-const plus = `${Math.round((C.TROPHY - 1) * 100)}\u00a0%`;
+const plus = `${Math.round((MONEY.TROPHY - 1) * 100)}\u00a0%`;
 
-export function intro(game: Game, start: () => void): void {
-  open('Ein Automat, der wächst', [
-    p('Der Automat dreht von allein. Ein Symbol zahlt, wenn es auf Walze 1, 2 und 3 liegt, egal in welcher Reihe.'),
-    p('Mit der Kasse baust du ihn aus. An einer Gabelung nimmst du eins von zwei, das andere ist dann zu. Verlieren kannst du nichts.'),
-  ], [{ text: `Los geht’s mit „${game.def.name}“`, kind: 'main', run: start }], true);
+/** `outdated`: there was a stored game of an older version. */
+export function intro(game: Game, outdated: boolean, start: () => void): void {
+  open('Willkommen im Walzwerk', [
+    ...(outdated ? [p('Das Spiel wurde groß umgebaut. Dein alter Stand passt nicht mehr dazu, deshalb geht es neu los.')] : []),
+    p(`Du hast ${price(game.cash)} Spielgeld und einen kleinen Slot. Jeder Dreh kostet Einsatz, im Schnitt kommt etwas mehr zurück, und mit Upgrades viel mehr.`),
+    p('Hast du genug gewonnen, öffnet der nächste Slot. Ist die Kasse leer, warte kurz: Nebenher kommt immer etwas dazu, auch wenn das Spiel zu ist.'),
+  ], [{ text: 'Los geht’s', kind: 'main', run: start }], true);
 }
 
-export function menu(game: Game, stored: boolean, restart: () => void): void {
-  open('Menü', [
-    p('Ein Symbol zahlt, wenn es ab Walze 1 auf mindestens drei Walzen in Folge liegt. Liegt es mehrfach, zahlt jeder Weg. Vier Walzen zählen dreifach, fünf noch viel mehr.'),
-    legend(game),
-    p(game.def.freeText),
-    p(stored ? 'Dein Stand wird in diesem Browser gespeichert.' : 'Dieser Browser erlaubt kein Speichern. Wenn du die Seite schließt, ist der Stand weg.'),
+function legend({ def }: Place): HTMLElement {
+  const text = (id: SymbolId) => (id === 'wi' ? 'ersetzt andere' : id === 'sc' ? 'drei geben Freispiele' : id === 'st' ? 'zahlt nichts' : id === 'a' ? 'zahlt am wenigsten' : id === 'e' ? 'zahlt am meisten' : '');
+  return make('ul', { className: 'legend' }, ...SYMBOLS.map((id) => make('li', {}, symbolIcon(skinOf(def), id, 32), make('b', { textContent: def.symbols[id] }), make('span', { textContent: text(id) }))));
+}
+
+export function menu(game: Game, o: { stored: boolean; sound: boolean; toggleSound: () => void; restart: () => void }): void {
+  const { place } = game;
+  open(place ? place.def.name : 'Menü', [
+    ...(place ? [p(place.def.rules), legend(place), p(`Freispiele „${place.def.freeName}“: ${place.def.freeText} Drei Sterne mitten im Freispiel geben zwei dazu.`)] : [p('Drei Slots, eine Kasse. Das Geldziel eines Slots öffnet den nächsten und gibt dauerhaft ' + plus + ' mehr auf alle Gewinne.')]),
+    p(o.stored ? 'Dein Stand wird in diesem Browser gespeichert.' : 'Dieser Browser erlaubt kein Speichern. Wenn du die Seite schließt, ist der Stand weg.'),
   ], [
     { text: 'Weiterspielen', kind: 'main' },
-    { text: 'Neu starten', kind: 'danger', run: () => open('Wirklich neu starten?', [p('Alles geht zurück auf Anfang: Automat, Ausbau, Kasse und Bonus.')], [
-      { text: 'Nein, weiterspielen', kind: 'main' }, { text: 'Ja, alles löschen', kind: 'danger', run: restart }]) },
+    { text: o.sound ? 'Ton aus' : 'Ton an', run: o.toggleSound },
+    { text: 'Neu starten', kind: 'danger', run: () => open('Wirklich neu starten?', [p('Alles geht zurück auf Anfang: Kasse, Ausbau, freie Slots und Bonus.')], [
+      { text: 'Nein, weiterspielen', kind: 'main' }, { text: 'Ja, alles löschen', kind: 'danger', run: o.restart }]) },
   ]);
 }
 
-export function goalReached(game: Game, go: () => void): void {
-  const next = MACHINES[game.mi + 1], took = game.late ? `„${game.def.name}“ hattest du schon geknackt, jetzt ist der nächste Automat fertig.` : `„${game.def.name}“ geknackt in ${clock(game.time)}, auf Tempo ×1 gerechnet.`;
+export function welcomeBack(game: Game, { cents, seconds, capped }: { cents: number; seconds: number; capped: boolean }): void {
+  open('Willkommen zurück!', [
+    make('p', { className: 'gain', textContent: '+' + money(cents) }),
+    p(capped ? `Deine Kasse hat ${span(seconds)} lang nebenher verdient, mehr passt nicht auf einmal hinein.` : `So viel kam nebenher dazu, während du ${span(seconds)} weg warst.`),
+    ...(capped && game.passiveHours < 9 ? [p('Das Upgrade „Nebenverdienst“ bringt mehr pro Stunde und eine Stunde mehr Platz.')] : []),
+  ], [{ text: 'Weiter', kind: 'main' }]);
+}
+
+export function goalReached(game: Game, place: Place, choose: (next: boolean) => void): void {
+  const next = game.places[place.index + 1];
+  const body = [
+    p(`Du hast in „${place.def.name}“ ${price(place.def.goal)} gewonnen, in ${clock(place.goalTime)}.`),
+    p(`Ab jetzt zahlt jeder Gewinn in jedem Slot dauerhaft ${plus} mehr, und nebenher kommen ${money(place.def.reward * 3600)} pro Stunde dazu.`),
+  ];
   if (next) {
-    open(game.late ? 'Ein neuer Automat ist da!' : 'Geldziel geschafft!', [
-      p(took),
-      p(`Ab jetzt zahlt jeder Gewinn dauerhaft ${plus} mehr, und „${game.def.name}“ zahlt nebenher weiter in deine Kasse.`),
-      p(`Der nächste Automat heißt „${next.name}“. Er fängt klein an, hat aber einen größeren Baum und eigene Freispiele: ${next.free}.`),
-    ], [{ text: `Weiter zu „${next.name}“`, kind: 'main', run: go }], true);
+    open('Geldziel geschafft!', [...body, p(`Neu in der Lobby: „${next.def.name}“. ${next.def.tagline}, Einsatz ab ${price(next.slot.B.stakes[0]!)}. „${place.def.name}“ bleibt offen und behält seinen Ausbau.`)],
+      [{ text: `Zu „${next.def.name}“`, kind: 'main', run: () => choose(true) }, { text: 'Noch hierbleiben', run: () => choose(false) }], true);
   } else {
-    const names = MACHINES.map((m) => `„${m.name}“`);
-    open('Alle Automaten geknackt!', [
-      p(took),
-      p(`${names.slice(0, -1).join(', ')} und ${names.at(-1)}: Du hast sie alle. Das ist das Ende dieser Version.`),
-      p(`Wenn du magst, dreh hier einfach weiter, mit ${plus} mehr auf jeden Gewinn.`),
-    ], [{ text: 'Weiterdrehen', kind: 'main', run: go }], true);
+    open('Alle Slots geschafft!', [...body, p('Das ist das Ende dieser Version. Alle drei Slots bleiben offen, dreh einfach weiter, wenn du magst.')],
+      [{ text: 'Weiterdrehen', kind: 'main', run: () => choose(false) }], true);
   }
 }
