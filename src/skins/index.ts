@@ -4,4 +4,5 @@ import type { SlotLook } from '../view/Show.ts';
 export const LOOKS: Record<string, () => Promise<SlotLook>> = {
   wildwuchs: () => import('./wildwuchs/index.ts').then((m) => m.look),
   glut: () => import('./glut/index.ts').then((m) => m.look),
+  juwelen: () => import('./juwelen/index.ts').then((m) => m.look),
 };

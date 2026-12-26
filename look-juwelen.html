@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Juwelen Stilprobe</title>
+<meta name="claude:search" content="Spielbare Vorschau des Slots Juwelen: nachts im Tresorraum, Edelsteine fallen, Gruppen zersplittern wie Glas und Felder sammeln Multiplikatoren. Knöpfe springen direkt zu Dreh, Gewinnen, Spannung, Freispielen und Abrechnung. Kühler, edler Look. Alle Beträge sind Spielgeld.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#05071a">
+</head>
+<body>
+<main id="stage" aria-label="Spielautomat">
+  <p id="wait" role="status">Der Tresor geht auf …</p>
+  <div id="mixer" hidden>
+    <label>Musik <input id="music" type="range" min="0" max="100"></label>
+    <label>Effekte <input id="fx" type="range" min="0" max="100"></label>
+  </div>
+  <button id="sound" type="button" aria-expanded="false" aria-controls="mixer">Ton</button>
+  <section id="screen" aria-live="polite" hidden></section>
+</main>
+<footer>
+  <div id="hud">
+    <p><small>Kasse</small><b id="cash"></b></p>
+    <button id="spin" type="button" aria-label="Drehen">
+      <svg viewBox="-50 -50 100 100" aria-hidden="true">
+        <g stroke="#f4f8ff" stroke-width="1" stroke-linejoin="round">
+          <path fill="#dbe7ff" d="M-18-44H18L44-18 24-10 10-24H-10L-24-10-44-18Z"/>
+          <path fill="#7fa4f5" d="M44-18V18L24 10V-10Z"/><path fill="#a9c4ff" d="M-44-18V18L-24 10V-10Z"/>
+          <path fill="#3f66cf" d="M18 44H-18L-44 18-24 10-10 24H10L24 10 44 18Z"/>
+          <path fill="#eef4ff" d="M-10-24H10L24-10V10L10 24H-10L-24 10V-10Z"/>
+        </g>
+        <path fill="none" stroke="#14235e" stroke-width="5" stroke-linecap="round" d="M11-7A13 13 0 1 0 13 4"/><path fill="#14235e" d="M17-15V-1L4-4Z"/>
+      </svg>
+    </button>
+    <p><small id="stakeLabel">Einsatz</small><b id="stake"></b></p>
+  </div>
+  <nav id="moments" aria-label="Momente"></nav>
+</footer>
+<script type="module" src="/src/look/juwelen.ts"></script>
+</body>
+</html>

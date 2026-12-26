@@ -14,7 +14,7 @@ export const sizePay = (n: number): number => SIZES.findLast(([size]) => n >= si
 const STAKES = [100, 150, 200];
 const PASSIVE = 1;
 /** The chain reaction never multiplies by more. */
-const CHAIN_MAX = 10;
+export const CHAIN_MAX = 10;
 
 export interface JuwelenBuild extends Build {
   /** The multiplier rises by this much per cascade. */
@@ -43,6 +43,8 @@ function build(l: Levels): JuwelenBuild {
 
 export class JuwelenSlot extends Slot<JuwelenBuild> {
   protected readonly cascades = true;
+  /** The same length of a round as the usual pace, so the balance stays the same: the stones get more time to fall. */
+  protected override readonly pace = { turn: 0.75, gap: 0.3, freeGap: 0.05 };
   /** Multipliers in free spins, fields[reel][row]. 0: nothing burst here yet. */
   fields: number[][] = [];
 
