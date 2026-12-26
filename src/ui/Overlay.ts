@@ -27,10 +27,9 @@ export class Overlay {
     const button = make('button', { type: 'button', className: 'main', textContent: phase === 'offer' ? 'Freispiele starten' : 'Weiter' });
     button.addEventListener('click', this.go);
     this.hint = make('p', { className: 'hint' });
-    const spins = (n: number) => `${n} ${n === 1 ? 'Freispiel' : 'Freispiele'}`;
     box.className = phase;
     box.replaceChildren(make('div', {}, ...(phase === 'offer'
-      ? [make('p', { className: 'over', textContent: def.freeName }), make('h2', { textContent: spins(slot.left) }), make('p', { textContent: def.freeText })]
+      ? [make('p', { className: 'over', textContent: def.freeName }), make('h2', {}, make('b', { textContent: String(slot.left) }), make('span', { textContent: ` ${slot.left === 1 ? 'Freispiel' : 'Freispiele'}` })), make('p', { textContent: def.freeText })]
       : [make('p', { className: 'over', textContent: `Gewonnen in ${slot.played === 1 ? 'einem Freispiel' : `${slot.played} Freispielen`}` }), make('h2', { className: 'sum', textContent: money(slot.freeSum) }), make('p', { textContent: slot.freeSum ? `Das ${Math.round(slot.freeSum / bet).toLocaleString('de-DE')}-Fache deines Einsatzes.` : 'Diesmal war nichts dabei.' })]
     ), button, this.hint));
     button.focus({ preventScroll: true });

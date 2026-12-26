@@ -35,7 +35,7 @@ npm run shot    # spielt alle Slots durch, Bilder nach shots/, braucht den Chrom
 
 Preise, Ziele, Werte und Texte eines Slots stehen in seiner Datei unter `src/core/slots/`, die Geldregeln in `MONEY` in `src/core/game.ts`, die Zeiten in `C` in `src/core/slot.ts`. Danach `npm run sim`.
 
-Ein neuer Slot ist eine Klasse, die von `Slot` erbt und `findWins` sowie die Freispiele beschreibt, dazu ein Eintrag in `src/core/slots/index.ts` und ein Aussehen in `src/view/skins/`.
+Ein neuer Slot ist eine Klasse, die von `Slot` erbt und `findWins` sowie die Freispiele beschreibt, dazu ein Eintrag in `src/core/slots/index.ts` und ein Aussehen in `src/view/skins/`. Eine eigene Bühne mit gemalten Bildern, Musik und Effekten beschreibt `src/view/Show.ts`, sie liegt unter `src/skins/<id>/` und steht in `src/skins/index.ts`. Glut ist das Beispiel.
 
 Zum Ausprobieren: `?test&slot=3` startet bei Slot 3 und speichert nichts, `?seed=5` wiederholt dieselben Drehs.
 
