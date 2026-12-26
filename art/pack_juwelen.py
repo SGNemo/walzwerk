@@ -121,7 +121,12 @@ save(sheet, 'symbols', 92)
 for n, free in (('hintergrund', 0), ('hintergrund-frei', 1)):
     im = (painted(n) or vault(free)).convert('RGB'); im.thumbnail((1536, 1536), Image.LANCZOS); save(im, n, 80)
 im = painted('tresor') or door(); im.thumbnail((1200, 1200), Image.LANCZOS); save(im, 'tresor', 84)
-wheels = 'tresor' not in used; save(wheel(), 'rad', 88)
+# The wheel in the middle turns by itself. Of a painted door it is cut out as a disc, `wheels` is its share of the width and how far it lies off the middle.
+wheels = [.317, .0066, .0078] if 'tresor' in used else [.36, 0, 0]
+if 'tresor' in used:
+    n = round(im.width * wheels[0]); x, y = (round(im.width * (.5 + v)) - n // 2 for v in wheels[1:]); disc = im.crop((x, y, x + n, y + n)).convert('RGBA'); y, x = np.mgrid[0:disc.height, 0:disc.width] + .5
+    disc.putalpha(Image.fromarray((np.clip((n / 2 - 1 - np.hypot(x - disc.width / 2, y - disc.height / 2)) / 3, 0, 1) * 255).astype('uint8'))); save(disc, 'rad', 88)
+else: save(wheel(), 'rad', 88)
 info = {}
 for n in ('figur', 'figur-jubel'):
     im = painted(n) or (thief() if n == 'figur' else None)

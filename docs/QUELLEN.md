@@ -11,9 +11,10 @@
 
 | Dateien unter `src/skins/juwelen/` | Entstehung | Werkzeug und Lizenz |
 | --- | --- | --- |
-| `img/symbols.webp` | vorläufig: Steine als 3D-Modelle aus `art/blender/juwelen_symbols.py`, Stern gezeichnet mit `art/pack_juwelen.py` | eigener Code, gerendert mit Blender |
+| `img/symbols.webp` | gemalt mit KI (Seeds in `art/trim_juwelen.py`), Farben angehoben, Ring am Diamant und Krallen am Rubin entfernt | Z-Image-Turbo, Apache 2.0; BiRefNet, MIT |
 | `img/figur.webp` | gemalt mit KI (Seed 6203), Ausschnitt per Hand geschlossen; freigestellt mit `art/cutout.py` | Z-Image-Turbo, Apache 2.0; BiRefNet, MIT |
-| `img/hintergrund*.webp`, `img/tresor.webp`, `img/rad.webp` | vorläufig: gezeichnet mit `art/pack_juwelen.py` | eigener Code |
+| `img/hintergrund.webp`, `img/hintergrund-frei.webp` | gemalt mit KI (Seeds 6300 und 6500) | Z-Image-Turbo, Apache 2.0 |
+| `img/tresor.webp`, `img/rad.webp` | gemalt mit KI (Seed 6800), das Rad ist aus der Tür ausgeschnitten | Z-Image-Turbo, Apache 2.0; BiRefNet, MIT |
 | `audio/musik.mp3`, `audio/musik-frei.mp3`, `audio/fanfare.mp3` | mit KI erzeugt (Seeds 41, 52, 62), Lautstärke und Schleife mit `art/music_glut.py` | ACE-Step 1.5 turbo, MIT |
 | übrige `audio/*` | berechnet mit `art/sfx_juwelen.py` | eigener Code |
 | Schriften Cinzel, Josefin Sans | Fontsource | SIL Open Font License 1.1 |
