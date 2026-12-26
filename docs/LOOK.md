@@ -36,7 +36,7 @@ Je Slot zwei nahtlose Schleifen von 30 bis 60 Sekunden, ohne Gesang, gleiche Ton
 | | Glut | Juwelen | Wildwuchs |
 | --- | --- | --- | --- |
 | Musik normal | erdiger Funk, Bass, Bläser, Amboss, etwa 105 bpm | schleichender Heist-Sound: Kontrabass, Fingerschnippen, Besen, Vibraphon, d-Moll, etwa 92 bpm | freche Marimba, Conga, Holzblöcke, 108 bpm, a-Moll |
-| Musik Freispiele | schneller, härter, etwa 130 bpm | derselbe Coup unter Zeitdruck: treibender Bass, Bläserstöße, Glas-Arpeggio, etwa 126 bpm | völlig entfesselte Trommeln, 140 bpm, a-Moll |
+| Musik Freispiele | schneller, härter, etwa 130 bpm | derselbe Coup unter Zeitdruck: treibender Bass, Bläserstöße, Glas-Arpeggio, 124 bpm | völlig entfesselte Trommeln, 140 bpm, a-Moll |
 
 Effekte je Slot: Dreh, Walze stoppt (bei Juwelen: Stein landet), Gewinn klein, Gewinn-Stufen groß, mega und gigantisch, Zählwerk-Tick, Stern 1 bis 3, Spannung vor dem letzten Stern, Nachfallen, Freispiele-Screen, Eigenheit der Freispiele (Joker klebt, Feld bekommt Multiplikator, Walze wächst), Abrechnung. Prüfen auf Übersteuern, Lautheit und Tonhöhe.
 
