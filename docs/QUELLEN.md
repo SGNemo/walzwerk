@@ -13,6 +13,7 @@
 | --- | --- | --- |
 | `img/symbols.webp` | gemalt mit KI (Seeds in `art/trim_juwelen.py`), Farben angehoben, Ring am Diamant und Krallen am Rubin entfernt | Z-Image-Turbo, Apache 2.0; BiRefNet, MIT |
 | `img/figur.webp` | gemalt mit KI (Seed 6203), Ausschnitt per Hand geschlossen; freigestellt mit `art/cutout.py` | Z-Image-Turbo, Apache 2.0; BiRefNet, MIT |
+| `img/figur-jubel.webp`, `img/kachel.webp` | mit KI aus der Figur weitergemalt (Seeds 8001 und 8002), Jubel-Pose freigestellt | FLUX.2 klein 4B, Apache 2.0; BiRefNet, MIT |
 | `img/hintergrund.webp`, `img/hintergrund-frei.webp` | gemalt mit KI (Seeds 6300 und 6500) | Z-Image-Turbo, Apache 2.0 |
 | `img/tresor.webp`, `img/rad.webp` | gemalt mit KI (Seed 6800), das Rad ist aus der Tür ausgeschnitten | Z-Image-Turbo, Apache 2.0; BiRefNet, MIT |
 | `audio/musik.mp3`, `audio/musik-frei.mp3`, `audio/fanfare.mp3` | mit KI erzeugt (Seeds 41, 52, 62), Lautstärke und Schleife mit `art/music_glut.py` | ACE-Step 1.5 turbo, MIT |

@@ -1,5 +1,6 @@
 import pack from '../../skins/juwelen/img/pack.json';
 import sheet from '../../skins/juwelen/img/symbols.webp?url';
+import tile from '../../skins/juwelen/img/kachel.webp?url';
 import type { JuwelenSlot } from '../../core/index.ts';
 import { cut, joker, star, stone } from '../symbols.ts';
 import type { Skin } from './skin.ts';
@@ -11,6 +12,7 @@ export const juwelen: Skin = {
   colors: { tint: '77,226,255', hot: '206,92,255', line: '42,53,87', back: '#070a14', grid: '#0b1122', panel: '#0d1326' },
   symbols,
   sheet: { url: sheet, cell: pack.cell, ids: pack.ids },
+  tile,
   draw(g, id, size) {
     if (id === 'wi') joker(g, size); else if (id === 'sc') star(g, symbols.sc, size); else if (id === 'st') stone(g, symbols.st, size);
     else cut(g, SHAPE[id], symbols[id], size);

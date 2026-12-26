@@ -127,6 +127,8 @@ if 'tresor' in used:
     n = round(im.width * wheels[0]); x, y = (round(im.width * (.5 + v)) - n // 2 for v in wheels[1:]); disc = im.crop((x, y, x + n, y + n)).convert('RGBA'); y, x = np.mgrid[0:disc.height, 0:disc.width] + .5
     disc.putalpha(Image.fromarray((np.clip((n / 2 - 1 - np.hypot(x - disc.width / 2, y - disc.height / 2)) / 3, 0, 1) * 255).astype('uint8'))); save(disc, 'rad', 88)
 else: save(wheel(), 'rad', 88)
+tile = painted('kachel')
+if tile: tile = tile.convert('RGB'); tile.thumbnail((800, 800), Image.LANCZOS); save(tile, 'kachel', 82)
 info = {}
 for n in ('figur', 'figur-jubel'):
     im = painted(n) or (thief() if n == 'figur' else None)
