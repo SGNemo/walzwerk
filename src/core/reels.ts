@@ -36,8 +36,9 @@ export function spinGrid(M: Machine, rng: Rng, hot: boolean): Grid {
 }
 
 /** Ways from the left: a symbol wins when it lies on reels 1, 2 and 3 in a row, on any row. */
-export function findWins(grid: Grid, M: Pick<Machine, 'cols' | 'rows'>): Win[] {
+export function findWins(grid: Grid, M: Pick<Machine, 'cols' | 'rows'> & Partial<Pick<Machine, 'val' | 'tier'>>): Win[] {
   const wins: Win[] = [];
+  const val = M.val ?? VAL, tier = M.tier ?? TIER;
   for (const t of PAY) {
     let n = 0, ways = 1, real = 0;
     const cells: Cell[] = [];
@@ -55,7 +56,7 @@ export function findWins(grid: Grid, M: Pick<Machine, 'cols' | 'rows'>): Win[] {
       ways *= hits;
     }
     // Jokers alone do not win.
-    if (n >= 3 && real > 0) wins.push({ t, n, ways, cells, amount: VAL[t] * ways * TIER[n]! });
+    if (n >= 3 && real > 0) wins.push({ t, n, ways, cells, amount: val[t] * ways * tier[n]! });
   }
   return wins;
 }

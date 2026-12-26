@@ -1,5 +1,5 @@
-import { BASE, C, FEATURES, MAX_REELS, machineDef } from './data.ts';
-import type { FeatureId, RigId, SymbolId } from './data.ts';
+import { BASE, C, FEATURES, MAX_REELS, machineDef, TIER, VAL } from './data.ts';
+import type { FeatureId, PaySymbol, SymbolId, UpgradeId } from './data.ts';
 
 /** Build state of one machine: what has been bought and what is on the reels. */
 export interface Machine {
@@ -17,6 +17,16 @@ export interface Machine {
   /** Always MAX_REELS strips, also for reels not bought yet. */
   strips: SymbolId[][];
   got: FeatureId[];
+  /** Value of each symbol. */
+  val: Record<PaySymbol, number>;
+  /** Factor by number of reels in a row. */
+  tier: Record<number, number>;
+  /** Multiplier at the start of a spin. */
+  base: number;
+  /** Seconds between two spins. */
+  gap: number;
+  /** Free spins on top of those of the machine. */
+  extraFree: number;
 }
 
 /** A symbol that went onto or off a reel strip, for the view. */
@@ -27,12 +37,12 @@ export function newMachine(mi: number, trophies = 0): Machine {
     mi, cols: 3, rows: 3, casc: false, mult: false, rage: false, pay: 1,
     unit: machineDef(mi).scale * Math.pow(C.TROPHY, trophies),
     strips: Array.from({ length: MAX_REELS }, () => BASE.slice()),
-    got: [],
+    got: [], val: { ...VAL }, tier: { ...TIER }, base: 1, gap: C.GAP, extraFree: 0,
   };
 }
 
 /** Applies an upgrade or a rig to the machine. */
-export function applyChoice(M: Machine, id: FeatureId | RigId): StripChange[] {
+export function applyChoice(M: Machine, id: UpgradeId): StripChange[] {
   const changes: StripChange[] = [];
   const amount = (c: number, s: SymbolId) => M.strips[c]!.filter((x) => x === s).length;
   const add = (c: number, s: SymbolId, times = 1) => {
@@ -69,6 +79,20 @@ export function applyChoice(M: Machine, id: FeatureId | RigId): StripChange[] {
       for (const c of reels.sort((x, y) => amount(x, 'sc') - amount(y, 'sc') || x - y).slice(0, 2)) add(c, 'sc');
       break;
     case 'pay': M.pay *= 1.25; break;
+    case 'free4': M.extraFree++; break;
+    case 'turbo': M.gap = 0.18; break;
+    case 'start': M.base = 2; break;
+    case 'five': M.tier[5] = 15; break;
+    case 'gild': M.val.e *= 2; break;
+    case 'polish': M.val.a *= 2; break;
+    case 'melt':
+      for (const c of reels) {
+        const at = M.strips[c]!.indexOf('a');
+        if (at < 0) continue;
+        M.strips[c]!.splice(at, 1);
+        changes.push({ c, s: 'a', dir: 'out' });
+      }
+      break;
   }
 
   const feature = FEATURES.find((f) => f.id === id);

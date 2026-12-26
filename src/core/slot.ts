@@ -34,7 +34,7 @@ export class Slot {
   T = 0.5;
   /** Cascade number within this spin. */
   step = 0;
-  mult = 1;
+  mult: number;
   /** Free spins left. */
   rage = 0;
   /** The current spin is a free spin. */
@@ -56,6 +56,7 @@ export class Slot {
 
   constructor(M: Machine, rng: Rng, fx: SlotEvents = {}, mode?: FreeMode) {
     this.M = M;
+    this.mult = M.base;
     this.def = machineDef(M.mi);
     this.rng = rng;
     this.fx = fx;
@@ -102,7 +103,7 @@ export class Slot {
     if (this.hot) {
       this.rage--;
       newSticky = this.mode.beforeSpin?.(this) ?? null;
-    } else this.mult = 1;
+    } else this.mult = this.M.base;
     this.grid = spinGrid(this.M, this.rng, this.hot);
     for (const s of this.sticky) if (this.grid[s.c] && s.r < this.M.rows) this.grid[s.c]![s.r] = 'wi';
     if (this.hot) this.mode.afterSpin?.(this);
@@ -113,7 +114,7 @@ export class Slot {
   /** Only stars of the first drop count, and free spins cannot win further free spins. */
   private countStars(): void {
     if (this.M.rage && !this.hot && this.grid.flat().filter((s) => s === 'sc').length >= 3) {
-      this.rage += this.def.freeSpins;
+      this.rage += this.def.freeSpins + this.M.extraFree;
       this.rages++;
       this.fx.rage?.(this.rage);
     }
@@ -140,9 +141,9 @@ export class Slot {
   private finish(): void {
     if (this.step > 0) this.hits++;
     this.fx.end?.(this.spinWin);
-    this.enter('idle', this.rage > 0 ? C.RAGE_GAP : C.GAP);
+    this.enter('idle', this.rage > 0 ? C.RAGE_GAP : this.M.gap);
     if (this.hot && this.rage === 0) {
-      this.mult = 1;
+      this.mult = this.M.base;
       this.sticky = [];
       this.fx.rageEnd?.();
     }

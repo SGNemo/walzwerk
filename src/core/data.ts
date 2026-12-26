@@ -4,7 +4,11 @@ export type PaySymbol = 'a' | 'b' | 'c' | 'd' | 'e';
 /** wi = joker, sc = star, st = stone */
 export type SymbolId = PaySymbol | 'wi' | 'sc' | 'st';
 export type FeatureId = 'col4' | 'casc' | 'mult' | 'col5' | 'rage' | 'row4';
-export type RigId = 'stone' | 'wild' | 'gold' | 'stack' | 'star' | 'pay';
+export type RigId = 'stone' | 'wild' | 'gold' | 'stack' | 'star' | 'pay' | 'turbo' | 'start' | 'five' | 'gild' | 'polish' | 'melt';
+/** Everything that can be bought in a tree. 'free4' only exists from machine 2 on. */
+export type UpgradeId = FeatureId | 'free4' | RigId;
+/** One stop of a tree: an upgrade on the trunk, or a fork where one of two rigs can be bought. */
+export type Step = { id: FeatureId | 'free4'; cost: number } | { fork: readonly [RigId, RigId]; cost: number };
 export type FreeModeId = 'keep' | 'sticky';
 
 export interface SymbolLook { name: string; color: string; shape: number }
@@ -19,6 +23,10 @@ export interface MachineDef {
   mode: FreeModeId;
   /** First reel (from 0) on which jokers may stick. */
   stickyFrom: number;
+  /** Money to earn on this machine, before scale. Spending does not set it back. */
+  goal: number;
+  /** Bottom to top. The next trunk upgrade needs the one before it; a fork opens with the trunk upgrade before it. Costs before scale. */
+  tree: readonly Step[];
   /** Reels that receive a star when free spins are bought. */
   starReels: readonly number[];
   freeText: string;
@@ -32,6 +40,14 @@ export const C = {
   MAX_STEP: 12, MAX_MULT: 20,
   /** Permanent win bonus per goal reached. */
   TROPHY: 1.25,
+  /** Share of its last income that a finished machine keeps paying. A proposal, not confirmed yet. */
+  SIDE_SHARE: 0.1,
+  /** The last income is the average over this many seconds. */
+  INCOME_WINDOW: 90,
+  /** Pauses for the celebration of won and finished free spins and of big wins. */
+  HOLD_FREE: 0.9, HOLD_SUM: 1.2, HOLD_BIG: 1.1,
+  /** A spin (with its free spins) this many times above average is a big or a mega win. */
+  BIG: 5, MEGA: 12,
 } as const;
 
 export const MAX_REELS = 5;
@@ -49,6 +65,18 @@ export const COMMON: Record<'wi' | 'sc' | 'st', { name: string; color: string }>
 export const MACHINES: readonly MachineDef[] = [
   {
     name: 'Juwelen', scale: 1, free: 'Raserei', freeSpins: 3, mode: 'keep', stickyFrom: 0, starReels: [1, 2, 3, 4],
+    goal: 9500,
+    tree: [
+      { id: 'col4', cost: 35 },
+      { fork: ['stack', 'stone'], cost: 60 },
+      { id: 'casc', cost: 110 },
+      { id: 'mult', cost: 220 },
+      { fork: ['wild', 'pay'], cost: 360 },
+      { id: 'col5', cost: 550 },
+      { id: 'rage', cost: 1000 },
+      { fork: ['start', 'five'], cost: 1450 },
+      { id: 'row4', cost: 2100 },
+    ],
     freeText: 'Drei Sterne geben drei Freispiele, in denen der Multiplikator nicht zurückfällt.',
     ui: { grid: '#0b1122', pan: '#0a0f1f', line: '35,44,73', tint: '77,226,255' },
     sym: {
@@ -61,6 +89,21 @@ export const MACHINES: readonly MachineDef[] = [
   },
   {
     name: 'Glut', scale: 30, free: 'Klebe-Joker', freeSpins: 3, mode: 'sticky', stickyFrom: 2, starReels: [1, 2, 3, 4],
+    goal: 60000,
+    tree: [
+      { id: 'col4', cost: 40 },
+      { fork: ['turbo', 'polish'], cost: 60 },
+      { id: 'casc', cost: 110 },
+      { fork: ['stone', 'gild'], cost: 200 },
+      { id: 'mult', cost: 300 },
+      { id: 'col5', cost: 700 },
+      { fork: ['wild', 'five'], cost: 1200 },
+      { id: 'rage', cost: 2100 },
+      { fork: ['pay', 'gold'], cost: 3000 },
+      { id: 'free4', cost: 4300 },
+      { fork: ['start', 'star'], cost: 6500 },
+      { id: 'row4', cost: 9500 },
+    ],
     freeText: 'Drei Sterne geben drei Freispiele. In jedem bleibt ein weiterer Joker auf Walze 3 bis 5 kleben.',
     ui: { grid: '#150d0e', pan: '#140c0d', line: '74,42,34', tint: '255,140,60' },
     sym: {
@@ -73,7 +116,7 @@ export const MACHINES: readonly MachineDef[] = [
   },
 ];
 
-/** Cost of the upgrades in FEATURES order, before machine scale. */
+/** Cost of the upgrades in the prototype, in FEATURES order. The game uses the costs in the trees above. */
 export const COST: readonly number[] = [40, 110, 300, 800, 2200, 6000];
 
 /** Reel strip every reel starts with. */
@@ -95,6 +138,13 @@ export const RIGS: readonly { id: RigId; title: (n: SymbolLooks) => string; text
   { id: 'stack', title: (n) => n.a.name + ' stapeln', text: (n) => `Je zweimal ${n.a.name} mehr auf den ersten drei Walzen. Trifft öfter.` },
   { id: 'star', title: () => 'Sterne dazu', text: () => 'Zwei Sterne mehr. Die Freispiele kommen öfter.' },
   { id: 'pay', title: () => 'Auszahlung hoch', text: () => 'Alle Gewinne zählen ein Viertel mehr.' },
+  // New, not in the prototype.
+  { id: 'turbo', title: () => 'Turbo', text: () => 'Zwischen zwei Drehs vergeht kaum noch Zeit.' },
+  { id: 'start', title: () => 'Heißer Start', text: () => 'Der Multiplikator beginnt bei zwei statt eins.' },
+  { id: 'five', title: () => 'Volle Breite', text: () => 'Fünf Walzen zählen fünfzehnfach statt zehnfach.' },
+  { id: 'gild', title: (n) => n.e.name + ' veredeln', text: (n) => `${n.e.name} zählt doppelt.` },
+  { id: 'polish', title: (n) => n.a.name + ' veredeln', text: (n) => `${n.a.name} zählt doppelt.` },
+  { id: 'melt', title: (n) => n.a.name + ' raus', text: (n) => `Von jeder Walze fliegt einmal ${n.a.name}.` },
 ];
 
 export function machineDef(index: number): MachineDef {

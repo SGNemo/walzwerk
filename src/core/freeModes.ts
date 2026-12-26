@@ -22,7 +22,7 @@ const keep: FreeMode = {};
 /** "Klebe-Joker": every free spin one more joker sticks; the multiplier starts at one. */
 const sticky: FreeMode = {
   beforeSpin(slot) {
-    slot.mult = 1;
+    slot.mult = slot.M.base;
     const { M, def, rng } = slot;
     const free: Cell[] = [];
     for (let c = Math.min(def.stickyFrom, M.cols - 1); c < M.cols; c++) {

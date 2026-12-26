@@ -8,12 +8,14 @@ const dummy = createRequire(import.meta.url)('../tools/load.js');
 
 const TICKS = 12000;
 const all = FEATURES.map((f) => f.id);
+/** The rigs the dummy has too. */
+const known = RIGS.filter((r) => dummy.RIGS.some((x: any) => x.id === r.id));
 const builds: [string, (FeatureId | RigId)[]][] = [
   ['ohne Ausbau', []],
   ...FEATURES.map((f, i): [string, FeatureId[]] => [`bis ${f.title}`, all.slice(0, i + 1)]),
-  ...RIGS.map((r): [string, (FeatureId | RigId)[]] => [`voll + Rig ${r.id}`, [...all, r.id]]),
-  ...RIGS.map((r): [string, (FeatureId | RigId)[]] => [`nur Rig ${r.id}`, [r.id]]),
-  ['voll + alle Rigs dreimal', [...all, ...[1, 2, 3].flatMap(() => RIGS.map((r) => r.id))]],
+  ...known.map((r): [string, (FeatureId | RigId)[]] => [`voll + Rig ${r.id}`, [...all, r.id]]),
+  ...known.map((r): [string, (FeatureId | RigId)[]] => [`nur Rig ${r.id}`, [r.id]]),
+  ['voll + alle Rigs dreimal', [...all, ...[1, 2, 3].flatMap(() => known.map((r) => r.id))]],
 ];
 
 function record(api: any, mi: number, build: string[], seed: number, trophies: number) {
@@ -81,7 +83,7 @@ it('Zahlen, Texte und Farben gleichen dem Dummy', () => {
   for (const [i, m] of MACHINES.entries()) {
     const { boss: _boss, ...ref } = dummy.MACHINES[i];
     expect(m).toMatchObject(ref);
-    expect(RIGS.map((r) => [r.id, r.title(m.sym), r.text(m.sym)])).toEqual(dummy.RIGS.map((r: any) => [r.id, r.title(m.sym), r.text(m.sym)]));
+    expect(RIGS.slice(0, dummy.RIGS.length).map((r) => [r.id, r.title(m.sym), r.text(m.sym)])).toEqual(dummy.RIGS.map((r: any) => [r.id, r.title(m.sym), r.text(m.sym)]));
   }
   expect(VAL).toEqual({ a: 1, b: 2, c: 4, d: 10, e: 30 });
 });
