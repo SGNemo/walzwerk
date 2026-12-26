@@ -11,13 +11,15 @@ export class Digits extends Container {
   /** Height of a character and the most width it may take. */
   size = 40;
   room = Infinity;
+  /** Width of what is written, before scaling. */
+  span = 0;
   constructor(set: DigitSet) { super(); this.set = set; }
 
   write(text: string): void {
     this.text = text.replaceAll('\u00a0', ' ');
     const { set } = this, wide = (ch: string) => (ch === ' ' ? 0.22 : (set.width[ch] ?? 0) - set.tight);
     const total = [...this.text].reduce((s, ch) => s + wide(ch), 0) + set.tight;
-    const h = Math.min(this.size, this.room / total);
+    const h = Math.min(this.size, this.room / total); this.span = total * h;
     let x = (-total * h) / 2, i = 0;
     for (const ch of this.text) {
       const t = set.tex[ch];

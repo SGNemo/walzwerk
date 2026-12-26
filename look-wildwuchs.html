@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Wildwuchs Stilprobe</title>
+<meta name="claude:search" content="Spielbare Vorschau des Slots Wildwuchs: ein Comic-Dschungel, in dem jeder Gewinn in den Freispielen eine Reihe wachsen lässt und ein Chamäleon mit Trommelstöcken immer mehr ausrastet. Knöpfe springen direkt zu Dreh, Gewinnen, Spannung, Freispielen und Abrechnung. Alle Beträge sind Spielgeld.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#12042a">
+</head>
+<body>
+<main id="stage" aria-label="Spielautomat">
+  <p id="wait" role="status">Der Dschungel wächst …</p>
+  <div id="mixer" hidden>
+    <label>Musik <input id="music" type="range" min="0" max="100"></label>
+    <label>Effekte <input id="fx" type="range" min="0" max="100"></label>
+  </div>
+  <button id="sound" type="button" aria-expanded="false" aria-controls="mixer">Ton</button>
+  <section id="screen" aria-live="polite" hidden></section>
+</main>
+<footer>
+  <div id="hud">
+    <p><small>Kasse</small><b id="cash"></b></p>
+    <button id="spin" type="button" aria-label="Drehen"></button>
+    <p><small id="stakeLabel">Einsatz</small><b id="stake"></b></p>
+  </div>
+  <nav id="moments" aria-label="Momente"></nav>
+</footer>
+<script type="module" src="/src/look/wildwuchs.ts"></script>
+</body>
+</html>

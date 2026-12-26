@@ -1,0 +1,109 @@
+/* The page around the reels while Wildwuchs is on stage. Like in a comic: flat colours, thick outlines. */
+:root[data-slot='wildwuchs'] {
+  --back: #12042a; --panel: #0a4a34; --line: #1a0726; --edge: #1a0726; --ink: #fff; --dim: #c9f58a; --gold: #fff04a;
+  --loud: 'Luckiest Guy', 'Arial Black', sans-serif;
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 17px; font-weight: 600;
+}
+.dressed[data-slot='wildwuchs'] {
+  & #game { background: #0c3a2c; }
+
+  & #name { position: absolute; clip-path: inset(50%); }
+  & #top { position: relative; z-index: 3; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 0 8px; padding: 7px 10px; border-bottom: 4px solid var(--edge); background: #0f6b4a; }
+  & #top button { display: grid; place-items: center; width: 44px; min-height: 44px; padding: 0; font-size: 0; border-radius: 14px; border: 3px solid var(--edge); background: #ff4fa6; box-shadow: 0 3px 0 var(--edge); }
+  & #top button:active { translate: 0 3px; box-shadow: none; }
+  & #top button::before { content: ''; width: 24px; height: 24px; background: var(--icon) center / contain no-repeat; }
+  & #back { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 4l-8 8 8 8'/%3E%3C/svg%3E"); }
+  & #sound { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9.5v5h3.5L12 19V5L7.5 9.5zM15.5 9a4.2 4.2 0 010 6M18.3 6a8.5 8.5 0 010 12'/%3E%3C/svg%3E"); }
+  & #sound[aria-pressed='false'] { background: #7a4a68; --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9.5v5h3.5L12 19V5L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5'/%3E%3C/svg%3E"); }
+  & #menu { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h16M4 12h16M4 18h16'/%3E%3C/svg%3E"); }
+  & #goal { grid-area: 1 / 2; height: 38px; border-radius: 13px; border: 3px solid var(--edge); background: #073024; }
+  & #goalFill { background: linear-gradient(#ffd21f 0 50%, #ff9a1a 50%); }
+  & #goalText { font-size: clamp(13px, 3.8vw, 16px); white-space: nowrap; line-height: 33px; padding-inline: 4px; color: #fff; text-shadow: 0 0 3px var(--edge), 0 0 3px var(--edge), 0 0 2px var(--edge); }
+  & #bonus { position: absolute; right: 10px; top: calc(100% + 8px); padding: 2px 9px; border-radius: 10px; font-size: 14px; color: var(--gold); background: var(--edge); }
+
+  & .card { border: 3px solid var(--edge); border-radius: 15px; background: #0a4a34; }
+  & .card b { font-size: 17px; font-weight: 600; }
+  & .card p { font-size: 14.5px; line-height: 1.15; }
+  & .card .price { font: 400 16px/1.2 var(--loud); color: var(--gold); }
+  & .card.later { opacity: .72; }
+  & .card.later .price, & .card.done .price { font: 600 15px/1.2 'Barlow Condensed', sans-serif; letter-spacing: 0; }
+  & .card.can { background: #0f6b4a; }
+  & .card.ready { background: #d3227c; box-shadow: 0 0 0 3px var(--gold); animation: none; }
+  & .card.ready p, & .card.ready .level { color: #fff; }
+  & .card.done { order: 1; background: #083a2a; }
+  & .card.done .price { color: var(--dim); }
+
+  & #bar { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr) 78px 46px 128px; align-items: center; gap: 7px; padding: 0 10px 10px; border-top: 4px solid var(--edge); background: #0f6b4a; }
+  & #cash { display: block; order: 0; line-height: 1.1; white-space: nowrap; }
+  & #cash small, & #stake small { font-size: 14px; color: var(--dim); }
+  & #cash b { display: block; font: 400 clamp(16px, 5.1vw, 22px)/1.2 var(--loud); color: var(--gold); font-variant-numeric: tabular-nums; }
+  & #cash.long b { font-size: 15px; }
+  & #cash i { display: block; font-size: 13px; font-style: normal; color: var(--dim); overflow: hidden; text-overflow: ellipsis; }
+  & #bar #spin { position: relative; order: 1; display: block; width: 78px; height: 78px; margin-top: -16px; padding: 0; font-size: 0; border: 5px solid var(--edge); border-radius: 50%; background: radial-gradient(circle at 42% 36%, #ff5fae 0 58%, #c4146e 59%); box-shadow: 0 5px 0 var(--edge); --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M39 24a15 15 0 1 1-5-11' fill='none' stroke='%23000' stroke-width='7' stroke-linecap='round'/%3E%3Cpath d='M38 3v16H22z'/%3E%3C/svg%3E"); }
+  & #bar #spin::before { content: ''; position: absolute; inset: 14px; background: #fff; -webkit-mask: var(--arrow) center / contain no-repeat; mask: var(--arrow) center / contain no-repeat; }
+  & #bar #spin:active { translate: 0 5px; box-shadow: none; }
+  & #game.auto #bar #spin::before { inset: 21px; border-radius: 5px; -webkit-mask: none; mask: none; }
+  & #bar #auto { order: 2; min-height: 44px; padding: 0; font-size: 15px; border-radius: 13px; border: 3px solid var(--edge); background: #0a4a34; text-decoration: none; color: var(--dim); }
+  & #bar #auto[aria-pressed='true'] { color: var(--edge); background: var(--gold); }
+  & #stake { order: 3; gap: 2px; }
+  & #stake b { font: 400 15px/1.25 var(--loud); color: var(--gold); }
+  & #bar #stake button { flex: 0 0 36px; min-height: 44px; padding: 0; border-radius: 12px; border: 3px solid var(--edge); background: #0a4a34; }
+
+  & #overlay { left: var(--shift, 0); padding: 20px 14px; background: none; animation: wild-in .4s cubic-bezier(.2, 1.7, .4, 1) both; }
+  & #overlay > div { display: grid; justify-items: center; gap: 8px; max-width: 100%; padding: 0; border: 0; background: none; box-shadow: none; }
+  & #overlay p { margin: 0; max-width: 21em; padding: 6px 16px; font-size: 20px; line-height: 1.2; text-wrap: balance; background: #fff; color: var(--edge); border: 4px solid var(--edge); border-radius: 18px; }
+  & #overlay .over { rotate: -2deg; background: #8df22c; }
+  & #overlay h2 { margin: 0; font: 400 clamp(42px, 12vw, 84px)/.95 var(--loud); color: #ff5fae; -webkit-text-stroke: .13em var(--edge); paint-order: stroke fill; text-shadow: none; filter: drop-shadow(0 5px 0 var(--edge)); }
+  & #overlay h2 b { display: block; font-weight: 400; font-size: clamp(84px, 18vh, 150px); line-height: .9; color: var(--gold); rotate: -4deg; }
+  & #overlay h2 span { display: block; rotate: 2deg; }
+  & #overlay .sum { font-size: clamp(42px, 13vw, 92px); color: var(--gold); font-variant-numeric: tabular-nums; rotate: -2deg; }
+  & #overlay .main { min-height: 62px; margin-top: 8px; padding: 8px 26px 4px; font: 400 22px/1 var(--loud); color: #fff; -webkit-text-stroke: .14em var(--edge); paint-order: stroke fill; border-radius: 20px; border: 5px solid var(--edge); background: linear-gradient(#ff5fae 0 52%, #e0237e 52%); box-shadow: 0 7px 0 var(--edge); animation: wild-call .7s ease-in-out infinite alternate; }
+  & #overlay .main:active { translate: 0 5px; box-shadow: 0 2px 0 var(--edge); }
+  & #overlay .hint { padding: 1px 10px; font-size: 15px; border: 0; color: #fff; background: #1a0726b0; }
+  & #note { z-index: 2; color: var(--edge); border: 4px solid var(--edge); border-radius: 18px; background: #fff; }
+  & #note button { color: #fff; background: #d3227c; border: 3px solid var(--edge); }
+
+  & dialog { border: 5px solid var(--edge); border-radius: 24px; background: #0f6b4a; box-shadow: 0 8px 0 var(--edge); }
+  & dialog h2, & dialog .gain { font-family: var(--loud); font-weight: 400; color: var(--gold); }
+  & dialog p { font-size: 18px; color: #f2ffe0; }
+  & dialog button { font-size: 18px; border: 3px solid var(--edge); background: #0a4a34; }
+  & dialog button.main { color: #fff; border: 4px solid var(--edge); background: #d3227c; }
+}
+@keyframes wild-in { from { opacity: 0; scale: .6; rotate: -6deg; } }
+@keyframes wild-call { from { rotate: -1.5deg; } to { rotate: 1.5deg; scale: 1.05; } }
+
+/* Phone: one row of cards. The screens leave his face free. */
+@media (max-aspect-ratio: 1/1), (max-width: 819px) and (min-height: 481px) {
+  .dressed[data-slot='wildwuchs'] {
+    & #shop { grid: minmax(0, 1fr) / auto-flow 176px; height: 142px; padding: 8px 10px 16px; }
+    & #game.tall #shop { height: 0; padding-block: 0; }
+    & #overlay { align-items: end; padding-bottom: 5%; }
+  }
+}
+@media (min-width: 820px) and (min-aspect-ratio: 1/1) {
+  .dressed[data-slot='wildwuchs'] {
+    & #top { padding: 10px 16px; }
+    & #bar { grid-template-columns: minmax(0, 200px) 96px 84px minmax(0, 220px); gap: 18px; padding: 0 20px 12px; }
+    & #bar #spin { width: 94px; height: 94px; }
+    & #bar #auto { font-size: 18px; }
+    & #bar #stake button { flex-basis: 46px; }
+    & #stake b { font-size: 19px; }
+  }
+}
+/* Small phones. */
+@media (max-aspect-ratio: 1/1) and (max-height: 700px) {
+  .dressed[data-slot='wildwuchs'] {
+    & #overlay > div { gap: 4px; } & #overlay p { padding: 3px 12px; font-size: 17px; } & #overlay h2 { font-size: 38px; } & #overlay h2 b { font-size: 68px; }
+    & #overlay .main { min-height: 52px; margin-top: 2px; font-size: 20px; } & #overlay .hint { font-size: 14px; }
+  }
+}
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .dressed[data-slot='wildwuchs'] {
+    & #shop { grid-auto-rows: minmax(118px, auto); }
+    & #top { padding: 3px 10px 5px; } & #top button { min-height: 36px; } & #goal { height: 32px; } & #goalText { line-height: 27px; }
+    & #bar { gap: 8px; padding: 0 10px 6px; } & #bar #spin { width: 60px; height: 60px; margin-top: -10px; } & #bar #spin::before { inset: 9px; } & #game.auto #bar #spin::before { inset: 15px; } & #cash i { display: none; }
+    & #overlay { padding: 4px; } & #overlay > div { gap: 3px; } & #overlay p { font-size: 15px; padding: 1px 10px; border-width: 3px; } & #overlay h2 { font-size: 32px; } & #overlay h2 b { font-size: 44px; } & #overlay .sum { font-size: 40px; }
+    & #overlay .main { min-height: 46px; margin-top: 2px; font-size: 18px; border-width: 4px; } & #overlay .hint { font-size: 13px; }
+  }
+}
+@media (prefers-reduced-motion: reduce) { .dressed[data-slot='wildwuchs'] :is(#overlay, #overlay .main) { animation: none; } }
