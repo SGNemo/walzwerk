@@ -84,9 +84,9 @@ export class JuwelenScene implements SlotScene {
 
   resize(w: number, h: number): void {
     this.w = w; this.h = h;
-    const { cols, rows } = this.board, tall = (this.tall = w / h < 0.95);
+    const { cols, rows } = this.board, tall = (this.tall = w / h < 1.15);
     for (const s of [this.back, this.backFree]) s.scale.set(Math.max(w / s.texture.width, h / s.texture.height) * 1.08);
-    const cw = Math.min((w - (tall ? 18 : 40)) / (cols + 0.3), (h * (tall ? 0.72 : 1) - 18) / (rows + 1.35), 104), bw = cw * cols, bh = cw * rows;
+    const cw = Math.min((w - (tall ? 18 : 40)) / (cols + 0.3), (h * (tall ? 0.75 : 1) - 18) / (rows + 1.35), 104), bw = cw * cols, bh = cw * rows;
     // Tall: she stands behind the table. Wide: beside it.
     const x = tall || !this.figure ? (w - bw) / 2 : Math.min(w - bw - cw * 0.45, Math.max(w * 0.62 - bw / 2, h * 0.66)), y = tall ? h - bh - cw * 0.35 : (h - bh + cw * 0.85) / 2;
     this.table.position.set(x, y); this.board.size(cw, this.free > 0.5);
@@ -114,7 +114,7 @@ export class JuwelenScene implements SlotScene {
   get middle(): number { return this.table.x + this.board.w / 2; }
   private drawBar(): void {
     const cw = Math.min(this.board.cw, this.board.w / 5.2), w = this.board.w, gold = this.free > 0.5, y = -cw * 0.62, hh = cw * 0.36, edge = gold ? 0xffd9a0 : 0xc6d8ff;
-    const plate = (a: number, b: number) => [a, y, a + hh * 0.7, y - hh, b - hh * 0.7, y - hh, b, y, b - hh * 0.7, y + hh, a + hh * 0.7, y + hh], split = w * 0.72, whole = !gold && !this.rules.chain;
+    const plate = (a: number, b: number) => [a, y, a + hh * 0.7, y - hh, b - hh * 0.7, y - hh, b, y, b - hh * 0.7, y + hh, a + hh * 0.7, y + hh], split = w * (cw < 46 ? 0.66 : 0.72), whole = !gold && !this.rules.chain;
     this.bar.clear();
     for (const p of whole ? [plate(0, w)] : [plate(0, split - cw * 0.06), plate(split + cw * 0.06, w)]) this.bar.poly(p).fill({ color: gold ? 0x3a1434 : 0x0c1334, alpha: 0.94 }).stroke({ color: edge, width: cw * 0.035 });
     const mid = whole ? w / 2 : split / 2;

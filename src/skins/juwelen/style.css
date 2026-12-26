@@ -48,7 +48,7 @@
   & #bar #stake button { flex: 0 0 36px; min-height: 44px; padding: 0; border-radius: 3px; border: 1px solid #5a70b8; background: #0b1236; }
 
   & #overlay { left: var(--shift, 0); padding: 20px 14px; background: none; animation: juwelen-in .5s ease-out both; }
-  & #overlay > div { display: grid; justify-items: center; gap: 7px; max-width: 100%; padding: 0; border: 0; background: none; box-shadow: none; }
+  & #overlay > div { display: grid; justify-items: center; gap: 7px; max-width: 100%; padding: 0; border: 0; background: radial-gradient(closest-side, #04061ae6 45%, #04061a00); box-shadow: none; }
   & #overlay p { margin: 0; max-width: 23em; font-size: 19px; line-height: 1.35; text-wrap: balance; text-shadow: 0 1px 6px #000, 0 0 14px #000; }
   & #overlay .over { font-size: 20px; font-weight: 600; color: #cfe0ff; }
   & #overlay h2 { margin: 0; font: 900 clamp(38px, 11vw, 66px)/1.05 'Cinzel', serif; text-shadow: none; }
@@ -87,6 +87,14 @@
     & #bar #auto { font-size: 17px; }
     & #bar #stake button { flex-basis: 46px; }
     & #stake b { font-size: 18px; }
+  }
+}
+/* Small phones. */
+@media (max-aspect-ratio: 1/1) and (max-height: 700px) {
+  .dressed[data-slot='juwelen'] {
+    & #shop { height: 124px; padding-block: 6px 12px; } & #goalText { font-size: 12.5px; letter-spacing: 0; }
+    & #overlay { padding-block: 6px 10px; } & #overlay > div { gap: 3px; } & #overlay p { font-size: 16px; line-height: 1.25; } & #overlay h2 { font-size: 34px; } & #overlay h2 b { font-size: 56px; }
+    & #overlay .main { min-height: 48px; margin-top: 3px; font-size: 17px; } & #overlay .hint { font-size: 14px; }
   }
 }
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
