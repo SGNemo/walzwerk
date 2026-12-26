@@ -3,6 +3,11 @@ import '@fontsource/chakra-petch/latin-600.css';
 import '@fontsource/chakra-petch/latin-700.css';
 import './ui/style.css';
 import 'pixi.js/unsafe-eval'; // pages with a strict security policy forbid generated code
+import 'pixi.js/filters';
+import 'pixi.js/graphics';
+import 'pixi.js/sprite-tiling';
+import 'pixi.js/text';
+import 'pixi.js/text-bitmap';
 import 'pixi.js/mesh'; // looks are loaded later and draw with it, but the renderer only takes what is there when it starts
 import { Application, Assets } from 'pixi.js';
 import { Game, MONEY, rng32, SLOTS } from './core/index.ts';
